@@ -1,0 +1,466 @@
+{
+ "region": "us-east-1",
+ "namespace": "AWS/Bedrock/Guardrails",
+ "period_s": 60,
+ "stat": "Sum",
+ "start_utc": "2026-12-29T21:00:00+00:00",
+ "end_utc": "2026-12-29T21:45:00+00:00",
+ "read_at_utc": "2026-12-30T15:57:00.587503+00:00",
+ "series": [
+  {
+   "label": "Invocations Operation=ApplyGuardrail",
+   "points": [
+    {
+     "minute_utc": "2026-12-29T21:02:00+00:00",
+     "sum": 47.0
+    },
+    {
+     "minute_utc": "2026-12-29T21:05:00+00:00",
+     "sum": 73.0
+    },
+    {
+     "minute_utc": "2026-12-29T21:37:00+00:00",
+     "sum": 6.0
+    },
+    {
+     "minute_utc": "2026-12-29T21:38:00+00:00",
+     "sum": 5.0
+    },
+    {
+     "minute_utc": "2026-12-29T21:39:00+00:00",
+     "sum": 1.0
+    },
+    {
+     "minute_utc": "2026-12-29T21:43:00+00:00",
+     "sum": 37.0
+    }
+   ]
+  },
+  {
+   "label": "Invocations GuardrailContentSource=Input,Operation=ApplyGuardrail",
+   "points": [
+    {
+     "minute_utc": "2026-12-29T21:02:00+00:00",
+     "sum": 47.0
+    },
+    {
+     "minute_utc": "2026-12-29T21:05:00+00:00",
+     "sum": 73.0
+    },
+    {
+     "minute_utc": "2026-12-29T21:37:00+00:00",
+     "sum": 6.0
+    },
+    {
+     "minute_utc": "2026-12-29T21:38:00+00:00",
+     "sum": 4.0
+    },
+    {
+     "minute_utc": "2026-12-29T21:39:00+00:00",
+     "sum": 1.0
+    },
+    {
+     "minute_utc": "2026-12-29T21:43:00+00:00",
+     "sum": 34.0
+    }
+   ]
+  },
+  {
+   "label": "Invocations GuardrailArn=0:guardrail/el0l1dzz6g5q,GuardrailVersion=DRAFT",
+   "points": [
+    {
+     "minute_utc": "2026-12-29T21:02:00+00:00",
+     "sum": 47.0
+    }
+   ]
+  },
+  {
+   "label": "Invocations GuardrailArn=0:guardrail/m4swu5c8cuau,GuardrailVersion=DRAFT",
+   "points": [
+    {
+     "minute_utc": "2026-12-29T21:05:00+00:00",
+     "sum": 73.0
+    }
+   ]
+  },
+  {
+   "label": "Invocations GuardrailArn=0:guardrail/1qeg668m3evn,GuardrailVersion=DRAFT",
+   "points": [
+    {
+     "minute_utc": "2026-12-29T21:43:00+00:00",
+     "sum": 37.0
+    }
+   ]
+  },
+  {
+   "label": "Invocations GuardrailArn=0:guardrail/c64r28o71n06,GuardrailVersion=DRAFT",
+   "points": [
+    {
+     "minute_utc": "2026-12-29T21:37:00+00:00",
+     "sum": 2.0
+    }
+   ]
+  },
+  {
+   "label": "Invocations GuardrailArn=0:guardrail/2ar3uy1yzxy9,GuardrailVersion=DRAFT",
+   "points": [
+    {
+     "minute_utc": "2026-12-29T21:37:00+00:00",
+     "sum": 2.0
+    },
+    {
+     "minute_utc": "2026-12-29T21:38:00+00:00",
+     "sum": 3.0
+    },
+    {
+     "minute_utc": "2026-12-29T21:39:00+00:00",
+     "sum": 1.0
+    }
+   ]
+  },
+  {
+   "label": "Invocations GuardrailArn=0:guardrail/1not27b9wky5,GuardrailVersion=DRAFT",
+   "points": [
+    {
+     "minute_utc": "2026-12-29T21:38:00+00:00",
+     "sum": 2.0
+    }
+   ]
+  },
+  {
+   "label": "Invocations GuardrailArn=0:guardrail/hned74ubtae9,GuardrailVersion=DRAFT",
+   "points": [
+    {
+     "minute_utc": "2026-12-29T21:37:00+00:00",
+     "sum": 2.0
+    }
+   ]
+  },
+  {
+   "label": "Invocations GuardrailContentSource=Output,Operation=ApplyGuardrail",
+   "points": [
+    {
+     "minute_utc": "2026-12-29T21:38:00+00:00",
+     "sum": 1.0
+    },
+    {
+     "minute_utc": "2026-12-29T21:43:00+00:00",
+     "sum": 3.0
+    }
+   ]
+  },
+  {
+   "label": "Invocations Operation=InvokeGuardrailChecks",
+   "points": [
+    {
+     "minute_utc": "2026-12-29T21:38:00+00:00",
+     "sum": 32.0
+    },
+    {
+     "minute_utc": "2026-12-29T21:39:00+00:00",
+     "sum": 31.0
+    },
+    {
+     "minute_utc": "2026-12-29T21:43:00+00:00",
+     "sum": 3.0
+    },
+    {
+     "minute_utc": "2026-12-29T21:44:00+00:00",
+     "sum": 2.0
+    }
+   ]
+  },
+  {
+   "label": "InvocationThrottles GuardrailContentSource=Input,Operation=ApplyGuardrail",
+   "points": [
+    {
+     "minute_utc": "2026-12-29T21:05:00+00:00",
+     "sum": 3.0
+    },
+    {
+     "minute_utc": "2026-12-29T21:37:00+00:00",
+     "sum": 3.0
+    }
+   ]
+  },
+  {
+   "label": "InvocationThrottles GuardrailArn=0:guardrail/m4swu5c8cuau,GuardrailVersion=DRAFT",
+   "points": [
+    {
+     "minute_utc": "2026-12-29T21:05:00+00:00",
+     "sum": 3.0
+    }
+   ]
+  },
+  {
+   "label": "InvocationThrottles Operation=ApplyGuardrail",
+   "points": [
+    {
+     "minute_utc": "2026-12-29T21:05:00+00:00",
+     "sum": 3.0
+    },
+    {
+     "minute_utc": "2026-12-29T21:37:00+00:00",
+     "sum": 3.0
+    }
+   ]
+  },
+  {
+   "label": "InvocationThrottles GuardrailArn=0:guardrail/hned74ubtae9,GuardrailVersion=DRAFT",
+   "points": [
+    {
+     "minute_utc": "2026-12-29T21:37:00+00:00",
+     "sum": 3.0
+    }
+   ]
+  },
+  {
+   "label": "TextUnitCount GuardrailPolicyType=ContentPolicy,Operation=ApplyGuardrail",
+   "points": [
+    {
+     "minute_utc": "2026-12-29T21:02:00+00:00",
+     "sum": 296.0
+    },
+    {
+     "minute_utc": "2026-12-29T21:37:00+00:00",
+     "sum": 1690.0
+    },
+    {
+     "minute_utc": "2026-12-29T21:38:00+00:00",
+     "sum": 2402.0
+    },
+    {
+     "minute_utc": "2026-12-29T21:39:00+00:00",
+     "sum": 1000.0
+    },
+    {
+     "minute_utc": "2026-12-29T21:43:00+00:00",
+     "sum": 28306.0
+    }
+   ]
+  },
+  {
+   "label": "TextUnitCount Operation=ApplyGuardrail",
+   "points": [
+    {
+     "minute_utc": "2026-12-29T21:02:00+00:00",
+     "sum": 296.0
+    },
+    {
+     "minute_utc": "2026-12-29T21:05:00+00:00",
+     "sum": 73.0
+    },
+    {
+     "minute_utc": "2026-12-29T21:37:00+00:00",
+     "sum": 2380.0
+    },
+    {
+     "minute_utc": "2026-12-29T21:38:00+00:00",
+     "sum": 2402.0
+    },
+    {
+     "minute_utc": "2026-12-29T21:39:00+00:00",
+     "sum": 1000.0
+    },
+    {
+     "minute_utc": "2026-12-29T21:43:00+00:00",
+     "sum": 28306.0
+    }
+   ]
+  },
+  {
+   "label": "TextUnitCount GuardrailContentSource=Input,GuardrailPolicyType=ContentPolicy,Operation=ApplyGuardrail",
+   "points": [
+    {
+     "minute_utc": "2026-12-29T21:02:00+00:00",
+     "sum": 296.0
+    },
+    {
+     "minute_utc": "2026-12-29T21:37:00+00:00",
+     "sum": 1690.0
+    },
+    {
+     "minute_utc": "2026-12-29T21:38:00+00:00",
+     "sum": 2401.0
+    },
+    {
+     "minute_utc": "2026-12-29T21:39:00+00:00",
+     "sum": 1000.0
+    },
+    {
+     "minute_utc": "2026-12-29T21:43:00+00:00",
+     "sum": 28303.0
+    }
+   ]
+  },
+  {
+   "label": "TextUnitCount GuardrailArn=0:guardrail/el0l1dzz6g5q,GuardrailVersion=DRAFT",
+   "points": [
+    {
+     "minute_utc": "2026-12-29T21:02:00+00:00",
+     "sum": 296.0
+    }
+   ]
+  },
+  {
+   "label": "TextUnitCount GuardrailContentSource=Input,Operation=ApplyGuardrail",
+   "points": [
+    {
+     "minute_utc": "2026-12-29T21:02:00+00:00",
+     "sum": 296.0
+    },
+    {
+     "minute_utc": "2026-12-29T21:05:00+00:00",
+     "sum": 73.0
+    },
+    {
+     "minute_utc": "2026-12-29T21:37:00+00:00",
+     "sum": 2380.0
+    },
+    {
+     "minute_utc": "2026-12-29T21:38:00+00:00",
+     "sum": 2401.0
+    },
+    {
+     "minute_utc": "2026-12-29T21:39:00+00:00",
+     "sum": 1000.0
+    },
+    {
+     "minute_utc": "2026-12-29T21:43:00+00:00",
+     "sum": 28303.0
+    }
+   ]
+  },
+  {
+   "label": "TextUnitCount GuardrailPolicyType=TopicPolicy,Operation=ApplyGuardrail",
+   "points": [
+    {
+     "minute_utc": "2026-12-29T21:05:00+00:00",
+     "sum": 73.0
+    },
+    {
+     "minute_utc": "2026-12-29T21:37:00+00:00",
+     "sum": 690.0
+    }
+   ]
+  },
+  {
+   "label": "TextUnitCount GuardrailArn=0:guardrail/m4swu5c8cuau,GuardrailVersion=DRAFT",
+   "points": [
+    {
+     "minute_utc": "2026-12-29T21:05:00+00:00",
+     "sum": 73.0
+    }
+   ]
+  },
+  {
+   "label": "TextUnitCount GuardrailContentSource=Input,GuardrailPolicyType=TopicPolicy,Operation=ApplyGuardrail",
+   "points": [
+    {
+     "minute_utc": "2026-12-29T21:05:00+00:00",
+     "sum": 73.0
+    },
+    {
+     "minute_utc": "2026-12-29T21:37:00+00:00",
+     "sum": 690.0
+    }
+   ]
+  },
+  {
+   "label": "TextUnitCount GuardrailArn=0:guardrail/1qeg668m3evn,GuardrailVersion=DRAFT",
+   "points": [
+    {
+     "minute_utc": "2026-12-29T21:43:00+00:00",
+     "sum": 28306.0
+    }
+   ]
+  },
+  {
+   "label": "TextUnitCount GuardrailContentSource=Output,GuardrailPolicyType=ContentPolicy,Operation=ApplyGuardrail",
+   "points": [
+    {
+     "minute_utc": "2026-12-29T21:38:00+00:00",
+     "sum": 1.0
+    },
+    {
+     "minute_utc": "2026-12-29T21:43:00+00:00",
+     "sum": 3.0
+    }
+   ]
+  },
+  {
+   "label": "TextUnitCount GuardrailContentSource=Output,Operation=ApplyGuardrail",
+   "points": [
+    {
+     "minute_utc": "2026-12-29T21:38:00+00:00",
+     "sum": 1.0
+    },
+    {
+     "minute_utc": "2026-12-29T21:43:00+00:00",
+     "sum": 3.0
+    }
+   ]
+  },
+  {
+   "label": "TextUnitCount GuardrailArn=0:guardrail/hned74ubtae9,GuardrailVersion=DRAFT",
+   "points": [
+    {
+     "minute_utc": "2026-12-29T21:37:00+00:00",
+     "sum": 300.0
+    }
+   ]
+  },
+  {
+   "label": "TextUnitCount GuardrailArn=0:guardrail/2ar3uy1yzxy9,GuardrailVersion=DRAFT",
+   "points": [
+    {
+     "minute_utc": "2026-12-29T21:37:00+00:00",
+     "sum": 1300.0
+    },
+    {
+     "minute_utc": "2026-12-29T21:38:00+00:00",
+     "sum": 1102.0
+    },
+    {
+     "minute_utc": "2026-12-29T21:39:00+00:00",
+     "sum": 1000.0
+    }
+   ]
+  },
+  {
+   "label": "TextUnitCount GuardrailArn=0:guardrail/c64r28o71n06,GuardrailVersion=DRAFT",
+   "points": [
+    {
+     "minute_utc": "2026-12-29T21:37:00+00:00",
+     "sum": 780.0
+    }
+   ]
+  },
+  {
+   "label": "TextUnitCount GuardrailArn=0:guardrail/1not27b9wky5,GuardrailVersion=DRAFT",
+   "points": [
+    {
+     "minute_utc": "2026-12-29T21:38:00+00:00",
+     "sum": 1300.0
+    }
+   ]
+  },
+  {
+   "label": "InvocationClientErrors Operation=InvokeGuardrailChecks",
+   "points": [
+    {
+     "minute_utc": "2026-12-29T21:38:00+00:00",
+     "sum": 32.0
+    },
+    {
+     "minute_utc": "2026-12-29T21:39:00+00:00",
+     "sum": 31.0
+    },
+    {
+     "minute_utc": "2026-12-29T21:44:00+00:00",
+     "sum": 1.0
+    }
+   ]
+  }
+ ]
+}

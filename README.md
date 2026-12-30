@@ -1,6 +1,6 @@
 # Optimize Amazon Bedrock Guardrails for high-throughput workloads
 
-This repository holds the code for the post below. [`guardrail_optimizer.py`](guardrail_optimizer.py) has helpers for three ways to use less of your Amazon Bedrock Guardrails quota: content block batching, result caching, and selective application. [`test_batch.py`](test_batch.py) checks the batching behavior against a live guardrail, so you can see the numbers for yourself.
+This repository holds the code for the post below. [`guardrail_optimizer.py`](guardrail_optimizer.py) has helpers for three ways to use less of your Amazon Bedrock Guardrails quota: content block batching, result caching, and selective application. [`text_unit_pacer.py`](text_unit_pacer.py) paces text units per policy and tells the three kinds of `ThrottlingException` apart. [`test_batch.py`](test_batch.py) checks the batching behavior against a live guardrail, so you can see the numbers for yourself. [`results/`](results/) holds the raw data from the throttling measurements in the post.
 
 ## Quick start
 
@@ -37,10 +37,14 @@ When the test run finishes, it prints a summary like this and saves the full res
 | File | What it does |
 |------|--------------|
 | [`guardrail_optimizer.py`](guardrail_optimizer.py) | The reusable helpers: `apply_guardrail_batched`, the `GuardrailCache` class with `apply_with_cache`, `apply_selective`, and `total_text_units` for reading per-policy usage. |
+| [`text_unit_pacer.py`](text_unit_pacer.py) | `TextUnitPacer` (one token bucket per policy), `text_units_for` (text-unit estimate per call) and `classify_throttle` (which limit a throttle message names). Standard library only. |
+| [`test_guardrail_optimizer.py`](test_guardrail_optimizer.py), [`test_text_unit_pacer.py`](test_text_unit_pacer.py) | Offline unit tests. No AWS calls. Run with `python3 -m pytest test_guardrail_optimizer.py test_text_unit_pacer.py`. |
 | [`test_batch.py`](test_batch.py) | Runs four checks against a live guardrail: call reduction, text unit accounting, detection inside a batch, and paced batching. |
 | [`setup_guardrail.py`](setup_guardrail.py) | Creates a test guardrail with the content filters the checks expect. |
 | [`delete_guardrail.py`](delete_guardrail.py) | Deletes the test guardrail. |
-| [`batch-test-results-20260812-182047.json`](batch-test-results-20260812-182047.json) | The run that the numbers in the post come from. |
+| [`batch-test-results-20260812-182047.json`](batch-test-results-20260812-182047.json) | The August 2026 batching run (M0 in the post). |
+| [`results/`](results/) | Raw results of the December 2026 throttling tests (M1 to M10 in the post). Every call is recorded with its send time, status, full error message, latency and reported text units. The account ID is replaced with `<account-id>`. |
+| [`analysis/`](analysis/) | `model_e16.py` and `read_e20.py` recompute the debt-model figures in the post from `results/`. `cw_metrics.py` reads the CloudWatch metrics (M7). |
 | [`requirements.txt`](requirements.txt) | Pinned `boto3` and `botocore` versions. |
 
 ## Cost
@@ -52,8 +56,10 @@ In production, the cost of Guardrails scales with the text you evaluate. Every t
 ## Known limitations
 
 - `GuardrailCache` keeps entries in process memory. A gateway with more than one instance needs a shared store such as Amazon ElastiCache.
-- The numbers in the post come from one run in us-east-1 against a guardrail that uses content filters only. Guardrails with more policy types use more text units per call.
-- Test 4 checks the pacing logic at low volume. It doesn't reproduce throttling at production scale.
+- The batching numbers come from one run in us-east-1 against a guardrail that uses content filters only. Guardrails with more policy types use more text units per call.
+- The throttling measurements come from one AWS test account on two days, Classic tier, denied topics and content filters, mostly in us-east-1. AWS doesn't document the burst behavior they show. The post lists the full limits.
+- `TextUnitPacer` sees one process. Gateways with several instances need to split the quota between them or share the bucket.
+- The multi-block text-unit rule in `text_units_for` (characters // 1,000 + 1) is observed, not documented.
 
 ---
 
@@ -63,37 +69,147 @@ by Guruprasad Seeryada | AWS Enterprise Support
 
 **Categories**: Amazon Bedrock, Amazon Bedrock Guardrails, Best Practices, Generative AI, Intermediate (200)
 
----
+## Summary
 
-## Introduction
+- Amazon Bedrock Guardrails limits `ApplyGuardrail` by requests per second and, separately for each policy type in your guardrail, by text units per second, burst and maximum input size [S1].
+- In our tests, a 10-second burst of large calls was accepted at up to 28 times a policy's quota. Later calls on that policy were then throttled, small ones included, for about 5 minutes [M4].
+- The block lasted about as long as it took the quota to pay back the excess text units at the sustained rate, plus 6 to 45 seconds [M4, M6, M8].
+- Sustained overload behaved differently. Large calls paced at 120% of the quota for 5 minutes, 130% with small calls added, were held to 92% of it, and throttling stopped 21 seconds after the load ended [M10].
+- The fixes in this post work in two directions. Pacing, backoff and tier choice keep you from building that debt. Batching, caching and selective application lower how much quota each request needs. `InvokeGuardrailChecks` moves some checks to a quota counted in requests instead of text units.
+- Our December measurements come from one AWS test account, on two days, mostly in us-east-1. We repeated the denied topic burst in us-west-2 and saw the same behavior. AWS doesn't document it. Treat it as observed.
 
-Say you run a central AI gateway for your company. Every prompt and every model response passes through it, and you've decided that all of it should go through [Amazon Bedrock Guardrails](https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails.html). That works fine in a proof of concept. Then traffic grows to thousands of users, and the `ApplyGuardrail` API starts throttling your gateway.
+## The problem
 
-This post covers three techniques that reduce how much Guardrails quota each request uses: content block batching, result caching, and selective application. Each one attacks a different part of the problem, and they work well together. How much you save depends on how much of your traffic repeats, so rather than promise a percentage, the post gives you a test suite to measure your own numbers.
+Say you run a central AI gateway for your company. Every prompt and every model response passes through it, and all of it goes through [Amazon Bedrock Guardrails](https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails.html). That works in a proof of concept. Then traffic grows, a few users paste long documents at the same moment, and your gateway starts getting `ThrottlingException` on calls that carry one sentence.
 
-By the end you'll have a request flow for your gateway, working Python code in [`guardrail_optimizer.py`](guardrail_optimizer.py), and a short list of Amazon CloudWatch metrics to watch.
+This post explains how the quotas work, what we saw when we pushed them, and which techniques keep a gateway inside them. The code is in the [companion repository](https://github.com/aws-samples/sample-bedrock-guardrails-throughput-optimization).
 
-## Two quotas, not one
+## How Guardrails quotas work
 
-Two [service quotas](https://console.aws.amazon.com/servicequotas/home/services/bedrock/quotas) govern `ApplyGuardrail`. The first is requests per second (RPS), which counts API calls. The second is text units per second (TUPs), which counts how much text you evaluate. One text unit is 1,000 characters. Both quotas are set per Region, and you can request an increase for either one in the Service Quotas console.
+`ApplyGuardrail` has a requests-per-second quota of 100 and a request burst of 100 in us-east-1 by default [S1]. These count API calls.
 
-Text units add up across policy types. A 1,000-character call against a guardrail with content filters, denied topics, and sensitive information filters uses three text units, one for each policy type. Categories inside the content filter don't add up the same way. Turning on all six content filter categories still counts as one text unit per 1,000 characters. The post [Best practices for applying Amazon Bedrock Guardrails to code generation workflows](https://aws.amazon.com/blogs/machine-learning/best-practices-for-applying-amazon-bedrock-guardrails-to-code-generation-workflows/) walks through this math in more detail.
+Text is limited separately for each policy type: content filters, denied topics, word filters, sensitive information filters and contextual grounding. Each policy type has three quotas of its own [S1]:
 
-The two quotas are separate, and each one has its own throttling message. That makes it easy to fix one and make the other worse. If you split a large document into small pieces so that no single call carries too much text, you make more calls, and now RPS is the problem. The techniques in this post were picked so you can work on both at once.
+- **Text units per second**, the sustained rate.
+- **Burst**, the most text units it takes in a short spike.
+- **Maximum input size**, the largest single request it accepts, in text units.
 
-Here's the request flow we'll build:
+A text unit is up to 1,000 characters. A 5,600-character request counts as 6 text units [S2]. Every policy in the guardrail evaluates the same text and is charged for it [S2]. A 1,000-character call to a guardrail with content filters, denied topics and sensitive information filters uses one text unit from each of three separate quotas. Categories inside the content filter don't add up that way. Turning on all six content filter categories still counts as one text unit per 1,000 characters [S15].
 
+Content filters and denied topics have separate quotas for the Classic and Standard tiers [S1, S3]. The us-east-1 defaults are [S1]:
+
+| Policy | Text units per second | Burst | Max input size (text units) |
+|---|---:|---:|---:|
+| Content filters (Classic or Standard) | 200 | 1,000 | 1,000 |
+| Denied topics (Classic) | 50 | 200 | 200 |
+| Denied topics (Standard) | 200 | 1,000 | 1,000 |
+| Sensitive information | 1,000 | 1,000 | 1,000 |
+| Word filters | 500 | 1,000 | 1,000 |
+| Contextual grounding | 106 | 106 | 106 |
+
+Many other Regions start lower, at 25 text units per second for some policies [S1]. All of these quotas are adjustable in the Service Quotas console, burst and maximum input size included [S1]. Check the values for your account and Region there before you plan capacity.
+
+The policy with the lowest quota sets your ceiling. In the table above that's denied topics on the Classic tier.
+
+AWS doesn't document which quotas `Converse` and `InvokeModel` use when you attach a guardrail. Both evaluate your input and the model's output [S7]. We plan as if each evaluation uses the same per-policy quotas as `ApplyGuardrail`. That is our assumption, not a documented fact.
+
+## What we measured
+
+### Method
+
+We ran a Python test harness against `ApplyGuardrail` and `InvokeGuardrailChecks` in one AWS test account in us-east-1, on December 29 and 30, 2026. We repeated one test in us-west-2 on December 30. Each run created its own guardrails with an explicit tier, and read the tier back with `GetGuardrail`. From the third run on, we turned off the SDK's automatic retries. Every throttle we counted from then on was one call. The raw results are listed under Sources [M1 to M10].
+
+Our account used the us-east-1 default quotas in the table above. We checked them in Service Quotas before the runs. The documented us-west-2 defaults for denied topics (Classic) are the same: 50 text units per second, a 200-unit burst and a 200-unit maximum input size [S1].
+
+### Results
+
+| Test | What we sent | What happened | Source |
+|---|---|---|---|
+| Oversized request | 250 text units to denied topics (Classic, max 200) | `ThrottlingException`: "Input text size (250 text units) exceeds the maximum allowed (200 text units) for the denied topic policy (Classic tier)." A 150-unit call 0.2 s later passed. | [M1] |
+| Small calls, sustained | 1-unit calls to denied topics (Classic) from 30 threads for 8 s | 383 calls passed before the first throttle. After that, 44.8 text units per second passed, against a quota of 50. | [M3] |
+| Large calls, sustained | 100-unit calls to denied topics (Classic) from 12 threads for 10 s | 912 text units per second passed, 18 times the quota, alongside 367 throttles. | [M3] |
+| Request rate | 1-unit calls to content filters from 96 threads for 8 s | Throttled at about 79 requests per second with "requests per second limit exceeded". | [M3] |
+| Burst, then light traffic | 10 s of 200-unit calls to denied topics (Classic), then 1-unit calls at 5 per second | 14,000 text units accepted in 10 s, 28 times the quota. Light traffic was then throttled more and more, 100% from 130 s to 290 s after the burst. The last throttle came at 386 s. | [M4] |
+| Burst, then silence | The same burst, then no traffic for 288 s, then 1-unit calls at 5 per second for 5 minutes | 1,494 of 1,500 calls passed. All 6 throttles came in the first 40 s. | [M5] |
+| Same burst, us-west-2 | 10 s of 200-unit calls to denied topics (Classic), then 1-unit calls at 5 per second | 12,800 text units accepted in 10 s, 25.6 times the quota. Light traffic was 100% throttled from 50 s to 250 s, under 10% from 270 s. The last throttle came at 298 s. | [M8] |
+| Same on content filters | 10 s of 1,000-unit calls to content filters (Classic), then 1-unit calls at 20 per second | 18,000 text units accepted, 9 times the quota. Light traffic was 100% throttled from 40 s to 70 s and clean from 90 s. | [M6] |
+| Paced, denied topics | 200-unit calls through `TextUnitPacer` at 40 text units per second for 5 minutes, with 1-unit calls at 5 per second, then the 1-unit calls alone for 2 minutes | 60 of 60 paced calls and 2,100 of 2,100 small calls passed. 12,000 text units accepted with no throttles. | [M9] |
+| Paced over the quota, denied topics | 200-unit calls through `TextUnitPacer` at 60 text units per second for 5 minutes, with 1-unit calls at 5 per second, then the 1-unit calls alone for 5 minutes | 64 of 90 paced calls passed. With the small calls, 13,806 text units were accepted during the load, 46.0 per second. 499 of 3,000 small calls were throttled. The last throttle came 21 s after the load ended. | [M10] |
+| Paced, content filters | 1,000-unit calls through `TextUnitPacer` at 166 text units per second for 3 minutes, with 1-unit calls at 20 per second, then the 1-unit calls alone for 2 minutes | 30 of 30 paced calls and 6,000 of 6,000 small calls passed. 30,000 text units accepted with no throttles. | [M9] |
+
+### What the results show
+
+Small calls were held to the documented rate [M3]. Short bursts of large calls were not held when they arrived [M3, M4, M6, M8]. The results fit a model in which the account accepts them far above the quota and charges for them afterwards.
+
+The block that followed matched a simple debt model. Take the text units accepted in the burst. Subtract the allowance: burst plus one second of the sustained rate, plus the sustained rate for the length of the burst. Divide the rest by the sustained rate. For the denied topic burst that gives (14,000 − 250 − 500) / 50 = 265 seconds [M4]. For the content filter burst it gives (18,000 − 1,200 − 2,000) / 200 = 74 seconds [M6]. For the us-west-2 burst it gives (12,800 − 250 − 500) / 50 = 241 seconds [M8]. The burst-plus-one-second allowance also fits the small-call test: 383 calls passed before the first throttle at 2.73 seconds, against 250 + 2.73 × 50 = 386.5 predicted [M3].
+
+Every block ended a little after the prediction. The denied topic block ended at about 290 to 310 seconds, 25 to 45 seconds late [M4]. In us-west-2 it eased at about 260 to 270 seconds, 19 to 29 seconds late [M8]. The content filter block ended at 80 to 90 seconds, 6 to 16 seconds late [M6]. In a us-east-1 repeat of the first burst, we sent nothing for 288 seconds, 15 seconds past that run's prediction. Afterwards 1,494 of 1,500 calls passed [M5]. The extra time fits a delay of under a minute in how usage is counted. It also fits charging each throttled 1-unit call. Our tests can't tell these apart.
+
+Throttled large calls were not charged at full size. When we paced 200-unit calls at 120% of the quota, 130% with the small calls, the account throttled 26 of 90 of them and held accepted traffic to 46.0 text units per second, 92% of the quota. If the throttled calls had counted at full size, throttling would have continued for about 85 seconds after the load ended. It stopped after 21 seconds [M10].
+
+In our tests, the long blocks came from short bursts. A burst was accepted far above the quota and paid for later. In our one sustained-overload test, the account throttled as the load arrived and recovered 21 seconds after it stopped [M10].
+
+Each throttle message named the limit it hit. Text-unit throttles read "Too many requests sent to ApplyGuardrail: On-demand ApplyGuardrail denied topic policy (Classic tier) text units per second limit exceeded." Request-rate throttles read "Too many requests sent to ApplyGuardrail: On-demand ApplyGuardrail requests per second limit exceeded." [M3, M6]
+
+### Limits of these measurements
+
+- One AWS test account, Classic tier, two policy types, two days. Most tests ran in us-east-1. Only the denied topic burst was repeated in us-west-2.
+- AWS doesn't publish how Guardrails enforces burst. We don't know whether enforcement is the same in other accounts, Regions and tiers, or whether it will change.
+- Each burst and the calls after it used the same guardrail. We didn't test whether a block reaches other guardrails in the same account.
+- We didn't measure `Converse` or `InvokeModel` under load.
+- We couldn't separate a delay in usage counting from charges for throttled small calls.
+- We ran one sustained-overload test, on denied topics only.
+- We tested pacing from one client process, at 90% and 93.3% of the quota, for 3 to 5 minutes. We didn't test several gateway instances sharing one quota.
+
+## Techniques
+
+### 1. Read the throttle message before you retry
+
+`ApplyGuardrail` returns `ThrottlingException` for three different problems, and the message tells them apart [M1, M3]:
+
+| Message contains | Meaning | What to do |
+|---|---|---|
+| "Input text size ... exceeds the maximum allowed" | The request is larger than a policy's maximum input size | Split it. Retrying the same request can't succeed. |
+| "text units per second limit exceeded" | A policy's text-unit quota is used up | Back off for seconds to minutes. Slow down large inputs. |
+| "requests per second limit exceeded" | The request rate is over quota | Back off briefly. Batch more blocks per call. |
+
+The SDK's standard retry mode treats `ThrottlingException` as retryable [S9]. In our first runs, the SDK retried oversized requests that could never pass. Our code saw one `ThrottlingException` for each of two oversized requests. CloudWatch `InvocationThrottles` counted 3 for each, one per attempt the SDK made [M7]. `classify_throttle()` in [`text_unit_pacer.py`](text_unit_pacer.py) sorts a message into one of the three cases.
+
+### 2. Back off, and don't retry straight away
+
+At the height of a text-unit block, almost nothing on that policy passed [M4, M6, M8]. Retries sent in that time fail and add load [S8].
+
+Use capped exponential backoff with jitter, and limit how many times you retry [S8]. In boto3, set the limit with `total_max_attempts` in the client's `Config`. The default is 3 attempts in total, including the first call [S9]. For an oversized request, set no retries at all and split the input instead. When text-unit throttles start, slow down the large inputs first. Put large documents in a queue and drain it through the pacer below. In our paced tests, small calls kept passing while the large ones ran [M9].
+
+### 3. Pace text units on the client
+
+In the debt model that fits our results, debt builds only when you send text faster than the policy's sustained rate, beyond the burst allowance. A client-side pacer keeps you under that rate. In our tests, 14,000 text units of 200-unit calls accepted in 10 seconds blocked denied topics for about 5 minutes [M4]. 12,000 text units of the same calls paced over 5 minutes, at 90% of the quota with small calls included, caused no throttles [M9]. On content filters, 30,000 text units paced over 3 minutes at 93.3% of the quota caused none either [M9]. Paced at 120% of the quota, 26 of 90 large calls were throttled [M10]. Set the rate under the quota.
+
+[`text_unit_pacer.py`](text_unit_pacer.py) holds one token bucket per policy. Before each call, `acquire()` waits until every policy in your guardrail has enough text units.
+
+```python
+from text_unit_pacer import TextUnitPacer, text_units_for
+
+# Rates a little under the us-east-1 defaults for denied topics (Classic) and content filters.
+pacer = TextUnitPacer({"topic": 45, "content": 180})
+
+def apply_paced(client, blocks, guardrail_id, version):
+    pacer.acquire(text_units_for(blocks), policies=("topic", "content"))
+    return client.apply_guardrail(
+        guardrailIdentifier=guardrail_id, guardrailVersion=version,
+        source="INPUT", content=[{"text": {"text": b}} for b in blocks],
+    )
 ```
-User request → AI gateway → [cache check] → [selective filter] → [batch content blocks] → ApplyGuardrail → response
-```
 
-Each stage removes work before the next one runs. The cache check drops content you've already evaluated, such as a system prompt that's identical on every request. The selective filter drops content you've decided doesn't need evaluation, such as output from your own internal tools. Batching packs whatever is left into one API call. Run them in that order, because the cache check is the cheapest.
+Set each rate a little under the quota for that policy in your account and Region. The pacer only sees its own process. If several gateway instances share one account and Region, give each instance its share of the quota, or keep the bucket in a shared store.
 
-## Content block batching
+`text_units_for()` estimates the units a call will use. For one block, it rounds the character count up to the next 1,000 [S2]. In December, a single block of exactly 1,000,000 characters used 1,000 text units [M1]. For several blocks, it uses the total characters divided by 1,000, rounded down, plus one. That rule comes from our August 2026 run, where 30 blocks sent as three calls of exactly 10,000 characters used 33 text units, one more per call than rounding up gives [M0]. We haven't found it documented. It never estimates fewer units than rounding up.
 
-The [ApplyGuardrail API](https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_ApplyGuardrail.html) accepts a list of content blocks in one request. If you're chunking a long document anyway, you can send all the chunks in one call instead of one call per chunk. That's all batching is, and it goes straight at your RPS quota.
+### 4. Batch content blocks
 
-Take a 10,000-character document split into ten 1,000-character chunks. Sent one at a time, that's ten calls. If your gateway handles 500 of these documents per second, you need 5,000 RPS. Sent as one batch, each document is one call, and the same traffic needs 500 RPS.
+`ApplyGuardrail` accepts a list of content blocks in one request [S10]. If you chunk a long document anyway, send all the chunks in one call. That lowers your request rate.
+
+Take a 10,000-character document split into ten 1,000-character chunks. Sent one at a time, that's ten calls. At 500 documents per second, that's 5,000 requests per second. Sent as one batch, the same traffic needs 500.
 
 ```python
 def apply_guardrail_batched(client, text, guardrail_id, guardrail_version="DRAFT",
@@ -109,23 +225,21 @@ def apply_guardrail_batched(client, text, guardrail_id, guardrail_version="DRAFT
     )
 ```
 
-The full version in [`guardrail_optimizer.py`](guardrail_optimizer.py) adds error handling and refuses input that's too large for one request.
+Know what comes back. In our August run, a batched call returned one top-level action and one assessment for the whole call. A prompt injection inside a batch of two blocks came back as `PROMPT_ATTACK` `BLOCKED` [M0]. The response didn't say which block caused it. If your application needs to know, check the blocks from a flagged call again in smaller calls.
 
-Before you rely on batching, know what comes back. The response to a batched call is aggregated. You get one top-level `action` and, in our tests, one assessment for the whole call rather than one per block. If any block violates a policy, the whole call comes back as `GUARDRAIL_INTERVENED`. That's the safe direction, because a bad block can't hide inside a batch. The catch is that the response won't tell you which block caused it. If your application needs to know, check the blocks from a flagged call again in smaller calls.
+Batching barely changes text units. You send the same characters. In our August run, five 1,500-character blocks used 10 text units as five calls and 8 as one call [M0]. Batching does little for a text-unit throttle.
 
-Batching changes your text unit count less than you might expect. You still send the same characters, so most of your TUPs use stays the same. Rounding makes a small difference, which the results section covers. If TUPs is the quota that's hurting you, batching won't fix it, but caching and selective application will.
+Keep each call at or under the smallest maximum input size among your policies. For denied topics on the Classic tier in us-east-1, that's 200 text units [S1]. Larger calls are rejected [M1]. Check a batch with `text_units_for()` before you send it.
 
-Each request also has a size limit. A request over the limit is rejected with a `ValidationException` rather than throttled, so split very large inputs across several batched calls. Check the current limit for your Region in Service Quotas.
+Cutting text every 1,000 characters can split a phrase across two blocks. We haven't tested whether Guardrails detects a banned term or a prompt injection split across two blocks. For untrusted input, use overlapping chunks or split on sentence or paragraph boundaries.
 
-One security note. Cutting text every 1,000 characters can split a phrase across two blocks. A banned term or a prompt injection that straddles the boundary might not be detected, even though the same text inside one block would be. For untrusted input, use overlapping chunks or split on sentence or paragraph boundaries.
+### 5. Cache repeated content
 
-## Result caching
+If your requests carry a system prompt and RAG context, much of their text repeats. The system prompt is the same on every call. RAG passages come from a knowledge base, and popular passages come back on many requests. If you cache guardrail results for the repeated parts, you evaluate them once. That lowers both requests and text units.
 
-Most of the text in a gateway request isn't new. The system prompt is the same on every call. RAG context comes from a knowledge base, so the same product documents and policy excerpts show up again and again. Usually only the user's message is new. If you cache guardrail results for the repeated parts, you evaluate them once instead of on every request, which cuts both RPS and TUPs.
+Say each request carries a 2,000-character system prompt, 3,000 characters of RAG context and a 500-character user message. That's 5,500 characters in three blocks: 6 text units by the multi-block rule above, or 3,000 text units per second at 500 requests per second. If the system prompt and RAG context come from the cache, 500 characters go to the API. That's 1 text unit instead of 6, and about 9% of the original characters. That figure is arithmetic for this example. Your savings depend on your hit rate.
 
-Here's how much text that can be. Say each request carries a 2,000-character system prompt, 3,000 characters of RAG context, and a 500-character user message. That's 5.5 text units per request, or 2,750 text units per second at 500 requests per second. If the system prompt and RAG context come from the cache, only the 500-character message goes to the API, about 9% of the original text. That figure is arithmetic for this example, not a measurement. Your real savings depend on how often your cache hits.
-
-The cache key combines a hash of the content with the guardrail version. The version matters. When you change your guardrail, for example by adding a denied topic, results from the old version stop matching and get evaluated again. Each content type gets its own time to live (TTL). System prompts rarely change, so they get 24 hours. RAG context gets one hour, to match a typical knowledge base refresh. User input is never cached, because it's different every time and it's the content you trust least.
+The cache key combines a hash of the content with the guardrail version. When you change the guardrail, results from the old version stop matching. Each content type gets its own time to live. The sample code uses 24 hours for system prompts and one hour for RAG context. User input is never cached. It's different every time, and it's the content you trust least.
 
 ```python
 def apply_with_cache(client, text, content_type, guardrail_id, version, cache):
@@ -148,15 +262,13 @@ def apply_with_cache(client, text, content_type, guardrail_id, version, cache):
     return result
 ```
 
-The `GuardrailCache` class in [`guardrail_optimizer.py`](guardrail_optimizer.py) handles the key, the TTLs, and hit rate tracking. It keeps entries in memory. If your gateway runs on several instances, back the cache with a shared store such as Amazon ElastiCache so every instance sees the same entries.
+`GuardrailCache` in [`guardrail_optimizer.py`](guardrail_optimizer.py) keeps entries in process memory. If your gateway runs on several instances, use a shared store such as Amazon ElastiCache.
 
-Think about cache size too. If you see 500 distinct RAG passages an hour and use a one hour TTL, the cache holds about 500 entries, which is small. If your knowledge base is large and each request pulls different passages, the hit rate drops and so do the savings. If every request is unique, caching won't help.
+### 6. Apply guardrails selectively
 
-## Selective application
+Some of the content in a request came from you. Your team wrote the system prompt, and your own services produced the tool output. Evaluating that text on every request spends quota on content you already trust.
 
-Some of the content in a request came from you. Your team wrote the system prompt, and your own internal services produced the tool output. Running guardrails on that text on every request spends quota on content you already trust.
-
-Selective application sorts content by risk. User input, and any model output shown to users, is always evaluated. The system prompt is evaluated once when you deploy it, and that result is cached. Output from trusted internal tools is skipped. RAG context is sent only when it isn't already in the cache.
+Evaluate user input, and any model output shown to users, every time. Evaluate the system prompt once at deploy time and cache the result. Skip output from trusted internal tools. Send RAG context only when it isn't in the cache.
 
 ```python
 def apply_selective(client, request, guardrail_id, version, cache=None):
@@ -165,67 +277,78 @@ def apply_selective(client, request, guardrail_id, version, cache=None):
         if cache is None or cache.get(ctx, version) is None:
             blocks.append({"text": {"text": ctx}})
 
-    # System prompts were evaluated at deploy time and trusted tool output is
-    # skipped, so neither is sent here.
     return client.apply_guardrail(
         guardrailIdentifier=guardrail_id, guardrailVersion=version,
         source="INPUT", content=blocks,
     )
 ```
 
-This function doesn't write RAG passages back to the cache. It can't, because the batched response doesn't say which passage caused an intervention. Fill the cache for RAG passages some other way, for example by running each passage through `apply_with_cache` when you add it to your knowledge base.
+This function doesn't write RAG passages back to the cache. The batched response doesn't say which passage caused an intervention. Fill the cache for RAG passages when you add them to your knowledge base.
 
-If your application calls models through `InvokeModel` or `Converse` with a guardrail attached, Bedrock can do this filtering for you. You mark the parts of the prompt the guardrail should evaluate, and it skips the rest. See [Apply tags to user input to filter content](https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-tagging.html).
+If you call models through `InvokeModel` or `Converse` with a guardrail attached, you can tag the parts of the prompt the guardrail should evaluate, and it skips the rest [S11].
 
-The trade-off is that you cover less on purpose. That's safe only if the content you trust is truly out of the user's reach. A tool that echoes user text back, or a document a user can upload into your knowledge base, turns trusted content into user content. Review what you skip each time you add a tool or a data source.
+Skip content only if users can't reach it. A tool that echoes user text, or a document a user can upload to your knowledge base, turns trusted content into user content. Review what you skip each time you add a tool or a data source.
+
+### 7. Pick the tier on purpose
+
+In us-east-1, denied topics on the Standard tier get 200 text units per second, a 1,000-unit burst and a 1,000-unit maximum input size. On Classic they get 50, 200 and 200 [S1]. If denied topics are what throttles you, moving that policy to Standard raises its sustained rate four times.
+
+Standard tier requires cross-Region inference. Evaluations can run in other Regions in the same geography [S3]. Check that this fits your data residency rules. The tiers have separate quotas [S1]. Check the Standard values in Service Quotas before you switch.
+
+### 8. Use InvokeGuardrailChecks for detect-only checks
+
+`InvokeGuardrailChecks` runs content filters, prompt attack detection and sensitive information checks without a guardrail resource [S6]. Its quota is 1,500 requests per minute per account and Region, with a burst of 1,500 requests. Both are adjustable [S1, S6]. No text-units-per-second quota is listed for it [S1, S6].
+
+Know four things before you move traffic to it:
+
+1. **It only detects.** It returns a score from 0 to 1 for each check and blocks nothing. Your code decides whether to block, redact or log [S6].
+2. **It covers three checks.** Denied topics, word filters and contextual grounding stay on `ApplyGuardrail` [S6]. It's available in seven Regions: US East (N. Virginia), US East (Ohio), US West (Oregon), Europe (London), Europe (Stockholm), Asia Pacific (Tokyo) and Asia Pacific (Sydney) [S6].
+3. **It caps request size.** In our tests, a request with 100,000 characters passed. One with 100,001 failed with `ValidationException`: "Total text content size (100001 characters) exceeds the maximum allowed (100000)." A single text block of 1,500,000 characters failed against a 1,000,000-character maximum [M1, M2]. We didn't find either limit documented. A 1,000,000-character document needs at least 10 calls.
+4. **Its quota is shared.** AWS WAF AI Security calls `InvokeGuardrailChecks` with a role in your account [S12]. Amazon Bedrock AgentCore policy guardrails call it as well [S13]. They draw on the same 1,500 requests per minute as your own calls. When WAF's calls fail, WAF lets the message through without a check by default, and it pauses calls for up to a minute after repeated failures [S14]. AgentCore denies the request [S13].
+
+The quotas page also says a burst can be throttled even when traffic averages under the per-minute limit, and recommends exponential backoff with jitter [S6]. 1,500 requests per minute averages 25 per second.
+
+### 9. Count enforced guardrails
+
+An organization or account can enforce guardrails on model calls. Each enforced guardrail is counted against the account making the call, per safeguard, on top of the guardrail in the request [S4]. One call can use two or three times the text units you planned for. Check for enforced guardrails before you size quotas.
+
+### 10. Spread load across Regions or accounts
+
+Guardrails quotas are per account and per Region [S1]. Each Region or account you add brings its own quotas. Check your data residency rules before you route traffic to another Region, and check where Bedrock is available on the [endpoints page](https://docs.aws.amazon.com/general/latest/gr/bedrock.html) [S1].
 
 ## Putting them together
 
-The three techniques stack. Selective application decides what enters the pipeline, caching removes repeats from what's left, and batching sends the rest in as few calls as possible. Your overall savings depend on your mix of repeated and new content, so measure them with the test suite and CloudWatch before you plan capacity around them.
+The techniques split into two groups. Selective application, caching and batching lower how much quota each request needs. Pacing, backoff and tier choice keep you from going over what's left.
 
-## Testing and results
+```
+User request → AI gateway → [cache check] → [selective filter] → [batch] → [pacer] → ApplyGuardrail → response
+                                                                              ↑
+                                                         [classify throttle, back off, split oversized]
+```
 
-We ran [`test_batch.py`](test_batch.py) once against a test guardrail in us-east-1 on August 12, 2026. The guardrail used content filters only. The raw output is in [`batch-test-results-20260812-182047.json`](batch-test-results-20260812-182047.json). It's a single run, so read the timings as a direction rather than a benchmark.
-
-First, we checked that batching cuts calls. The test wraps the client and counts real calls instead of assuming them. Five single-block calls counted as five, and one batched call with the same five blocks counted as one. You can confirm this on the service side with the `Invocations` metric.
-
-Next came text units. The `ApplyGuardrail` response has no single text unit field. It reports units per policy type, in fields such as `contentPolicyUnits` and `topicPolicyUnits`, so the test adds them up. We sent five 1,500-character blocks. As five separate calls they used 10 text units, two per call, because each call rounds up. As one batched call they used 8, which matches rounding once over 7,500 characters. So batching can save a little on text units as well as on calls.
-
-One result surprised us. In the pacing test, we sent 30 chunks of exactly 1,000 characters in three batched calls of 10,000 characters each. We expected 30 text units and got 33, one extra per call. The large batch test showed the same pattern: 20 blocks totaling 30,000 characters used 31 units. Every call in the run used its character count divided by 1,000, rounded down, plus one. For most lengths that's the same as rounding up. When a call lands exactly on a multiple of 1,000 characters, it costs one extra unit. We haven't found this documented, so treat it as something we observed. When you plan capacity, allow for one extra unit per call.
-
-Then we tested detection. We sent a harmless question and a prompt injection together in one call. The guardrail intervened and reported `PROMPT_ATTACK` as `BLOCKED`. It returned one assessment for both blocks, so the response didn't say which block was the problem, as described in the batching section.
-
-The last check was speed. The five sequential calls took 1.48 seconds, and the batched call took 0.28 seconds. Most of that gap is per-call overhead, meaning request setup plus a network round trip for every call. If you want a speedup figure for your own environment, warm up the client first and average several runs. The first calls in a process include SDK and TLS setup, which makes the sequential path look slower than it is.
-
-The pacing test also sent its three batched calls under a TUPs budget without being throttled. That shows the pacing logic works. It doesn't show what happens at production volume, because the test stays far below the quota on purpose.
+Run the cache check first. It makes no API call.
 
 ## Monitoring
 
-Guardrail metrics live in the `AWS/Bedrock/Guardrails` namespace in [Amazon CloudWatch](https://console.aws.amazon.com/cloudwatch/home). The [metrics reference](https://docs.aws.amazon.com/bedrock/latest/userguide/monitoring-guardrails-cw-metrics.html) lists all of them. Three matter most here.
+Guardrails metrics are in the `AWS/Bedrock/Guardrails` CloudWatch namespace [S5].
 
-`InvocationThrottles` counts throttled calls, and it should fall toward zero. If it doesn't, read the throttling message to see which quota you're hitting before you change anything.
+- `InvocationThrottles` counts throttled calls [S5]. In our tests it also counted SDK retries of oversized requests [M7].
+- `TextUnitCount` counts text units used. Break it down by the `GuardrailPolicyType` dimension to see which policy uses the most [S5].
+- `Invocations` counts calls. Throttled calls aren't counted in it [S5]. Read it with `InvocationThrottles`.
 
-`TextUnitCount` counts text units used. You can break it down by the `GuardrailPolicyType` dimension to see which policy type uses the most. It should fall as caching and selective application take effect.
+The metrics reference lists these metrics for the `ApplyGuardrail` operation only [S5]. If you call `InvokeGuardrailChecks`, count its throttles in your own code.
 
-`Invocations` counts `ApplyGuardrail` calls, and it should fall as batching and caching take effect. Throttled calls don't show up in this metric, so read it together with `InvocationThrottles`.
-
-Your own code should report a few numbers as well: the cache hit rate, how many blocks selective application skipped, and the average number of blocks per batched call. Together they tell you which technique is doing the work.
+Log the message type from `classify_throttle()` in your gateway. Also log the cache hit rate, the blocks skipped by selective application, the average blocks per batched call and the time your pacer spends waiting.
 
 ## Best practices
 
-Start with caching. It's the simplest to add, and it cuts both quotas.
-
-Put the guardrail version in your cache key, so a change to your guardrail makes old results stop matching.
-
-Never cache user input.
-
-Test with real traffic patterns. [Detect mode](https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-harmful-content-handling-options.html) shows what your guardrail would do without blocking users, which lets you measure while you tune.
-
-Review your selective filters each time you add a tool or a data source.
-
-Request a quota increase when you need one. RPS and TUPs are both adjustable per Region in the [Service Quotas console](https://console.aws.amazon.com/servicequotas/home/services/bedrock/quotas). The techniques in this post lower how much quota you need, but you still have to size your quota for your peak traffic.
-
-If one Region isn't enough, spread traffic across Regions. Quotas are per Region, so each Region you add brings its own RPS and TUPs. Check your data residency requirements first, and check where Bedrock is available on the [Amazon Bedrock endpoints page](https://docs.aws.amazon.com/general/latest/gr/bedrock.html).
+- Read the throttle message before you retry. Never retry an oversized request.
+- Limit retries, and back off with jitter.
+- Pace text units per policy, under the quota for your account and Region.
+- Cache system prompts and RAG context. Put the guardrail version in the cache key. Never cache user input.
+- Review your selective filters each time you add a tool or a data source.
+- Test with real traffic in [detect mode](https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-harmful-content-handling-options.html) before you block users.
+- Request a quota increase for the policy and tier the throttle message names. Requests per second and each policy's text units per second, burst and maximum input size are adjustable [S1].
 
 ## Clean up
 
@@ -235,37 +358,54 @@ If you created the test guardrail, delete it:
 python3 delete_guardrail.py --guardrail-id <id>
 ```
 
-You can also delete it in the console:
-
-1. Open the [Amazon Bedrock Guardrails console](https://console.aws.amazon.com/bedrock/home#/guardrails).
-2. Select the guardrail you created for testing.
-3. Choose **Delete** and confirm.
-
-`setup_guardrail.py` is the only script that creates a resource. The test script only calls the runtime API.
+Or delete it in the [Amazon Bedrock Guardrails console](https://console.aws.amazon.com/bedrock/home#/guardrails): select the guardrail, choose **Delete** and confirm.
 
 ## Conclusion
 
-Running guardrails on every request doesn't have to mean constant throttling. Batching cuts the number of calls. Caching and selective application cut the amount of text you send. Which one to start with depends on the quota you're hitting: batching for RPS, caching for TUPs, and all three if you're short on both. For most gateways, a good order is caching first, then batching, then selective application. Selective application comes last because it takes the most work up front, since you have to classify your content by risk.
+In our tests, a Guardrails quota let a burst of large calls through and then throttled later calls on that policy until the excess was paid back. A 10-second burst blocked light traffic for about 5 minutes [M4]. Pacing a similar volume under the quota caused no throttles [M9]. Pace large inputs per policy, read the throttle message, and back off instead of retrying at once. Then lower the load with caching, batching and selective application.
 
-To try it, follow the quick start at the top of this page, and then:
+To try it, follow the quick start in the [companion repository](https://github.com/aws-samples/sample-bedrock-guardrails-throughput-optimization), then:
 
-1. Add caching for system prompts and RAG context.
-2. Batch the chunks of large inputs.
-3. Classify content by risk, and skip what you trust.
-4. Watch the CloudWatch metrics above as you roll out each step.
+1. Classify throttle messages and turn off retries for oversized requests.
+2. Add the pacer with rates under your quotas.
+3. Cache system prompts and RAG context.
+4. Batch the chunks of large inputs.
+5. Skip trusted content.
+6. Watch the CloudWatch metrics above as you roll out each step.
 
-## Resources
+## Sources
 
-- [Amazon Bedrock Guardrails documentation](https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails.html)
-- [ApplyGuardrail API reference](https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_ApplyGuardrail.html)
-- [Monitor Amazon Bedrock Guardrails using CloudWatch metrics](https://docs.aws.amazon.com/bedrock/latest/userguide/monitoring-guardrails-cw-metrics.html)
-- [Companion repository: sample-bedrock-guardrails-throughput-optimization](https://github.com/aws-samples/sample-bedrock-guardrails-throughput-optimization)
-- [Build safe generative AI applications like a Pro: Best Practices with Amazon Bedrock Guardrails](https://aws.amazon.com/blogs/machine-learning/build-safe-generative-ai-applications-like-a-pro-best-practices-with-amazon-bedrock-guardrails/)
-- [Use the ApplyGuardrail API with long-context inputs and streaming outputs](https://aws.amazon.com/blogs/machine-learning/use-the-applyguardrail-api-with-long-context-inputs-and-streaming-outputs-in-amazon-bedrock/)
-- [Amazon Bedrock Guardrails cross-account safeguards](https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-enforcements.html)
-- [Amazon Bedrock service quotas](https://console.aws.amazon.com/servicequotas/home/services/bedrock/quotas)
+AWS documentation, read December 29 and 30, 2026. S1 was re-read on December 30 and matched the table above.
 
----
+- [S1] Amazon Bedrock endpoints and quotas: https://docs.aws.amazon.com/general/latest/gr/bedrock.html
+- [S2] Amazon Bedrock pricing: https://aws.amazon.com/bedrock/pricing/
+- [S3] Safeguard tiers for guardrails policies: https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-tiers.html
+- [S4] Guardrails enforcements: https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-enforcements.html
+- [S5] Monitor Guardrails with CloudWatch metrics: https://docs.aws.amazon.com/bedrock/latest/userguide/monitoring-guardrails-cw-metrics.html
+- [S6] Use the InvokeGuardrailChecks API, and its Quotas page: https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-use-invoke-guardrail-checks.html and https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-use-invoke-guardrail-checks-quotas.html
+- [S7] How Amazon Bedrock Guardrails works: https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-how.html
+- [S8] Timeouts, retries, and backoff with jitter (Amazon Builders' Library): https://builder.aws.com/content/3EumjoZascWd1oZiEgL8ORlv3qE/timeouts-retries-and-backoff-with-jitter
+- [S9] Boto3 retries: https://docs.aws.amazon.com/boto3/latest/guide/retries.html
+- [S10] ApplyGuardrail API reference: https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_ApplyGuardrail.html
+- [S11] Apply tags to user input to filter content: https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-tagging.html
+- [S12] AWS WAF AI Security role: https://docs.aws.amazon.com/waf/latest/developerguide/waf-ai-security-role.html
+- [S13] AgentCore guardrails in policies: https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/policy-guardrails-in-policies.html
+- [S14] AWS WAF AI Security components: https://docs.aws.amazon.com/waf/latest/developerguide/waf-ai-security-components.html
+- [S15] Best practices for applying Amazon Bedrock Guardrails to code generation workflows: https://aws.amazon.com/blogs/machine-learning/best-practices-for-applying-amazon-bedrock-guardrails-to-code-generation-workflows/
+
+Our measurements:
+
+- [M0] [`batch-test-results-20260812-182047.json`](batch-test-results-20260812-182047.json), us-east-1, August 12, 2026
+- [M1] [`results-20261229-213927.json`](results/results-20261229-213927.json), us-east-1, December 29, 2026
+- [M2] [`results-20261229-214427.json`](results/results-20261229-214427.json), December 29, 2026
+- [M3] [`results-20261229-220050.json`](results/results-20261229-220050.json), December 29, 2026
+- [M4] [`results-20261229-223104.json`](results/results-20261229-223104.json), December 29, 2026
+- [M5] [`results-20261229-233105.json`](results/results-20261229-233105.json), December 29, 2026
+- [M6] [`results-20261230-151734.json`](results/results-20261230-151734.json), December 30, 2026
+- [M7] [`cw-20261229-2100-2145.json`](results/cw-20261229-2100-2145.json), CloudWatch `AWS/Bedrock/Guardrails` metrics for the test account, us-east-1, 21:00 to 21:45 UTC on December 29, 2026, read with [`cw_metrics.py`](analysis/cw_metrics.py) on December 30
+- [M8] [`results-20261230-153712.json`](results/results-20261230-153712.json), us-west-2, December 30, 2026
+- [M9] [`results-20261230-161358.json`](results/results-20261230-161358.json), us-east-1, December 30, 2026
+- [M10] [`results-20261230-163312.json`](results/results-20261230-163312.json), us-east-1, December 30, 2026
 
 ## About the author
 

@@ -1,0 +1,652 @@
+{
+ "region": "us-east-1",
+ "started": "2026-12-29T21:43:22.081785+00:00",
+ "experiments": [
+  "e9",
+  "e10"
+ ],
+ "guardrail_tiers": {
+  "content_classic": {
+   "content": {
+    "tierName": "CLASSIC"
+   },
+   "topic": null,
+   "crossRegion": null,
+   "status": "READY"
+  }
+ },
+ "results": {
+  "e9": {
+   "hammer": [
+    {
+     "sent_at": 0.0,
+     "status": "ok",
+     "message": "",
+     "usage": {
+      "topicPolicyUnits": 0,
+      "contentPolicyUnits": 1000,
+      "wordPolicyUnits": 0,
+      "sensitiveInformationPolicyUnits": 0,
+      "sensitiveInformationPolicyFreeUnits": 0,
+      "contextualGroundingPolicyUnits": 0,
+      "contentPolicyImageUnits": 0,
+      "automatedReasoningPolicyUnits": 0,
+      "automatedReasoningPolicies": 0
+     },
+     "latency_s": 2.599
+    },
+    {
+     "sent_at": 0.006,
+     "status": "ok",
+     "message": "",
+     "usage": {
+      "topicPolicyUnits": 0,
+      "contentPolicyUnits": 1000,
+      "wordPolicyUnits": 0,
+      "sensitiveInformationPolicyUnits": 0,
+      "sensitiveInformationPolicyFreeUnits": 0,
+      "contextualGroundingPolicyUnits": 0,
+      "contentPolicyImageUnits": 0,
+      "automatedReasoningPolicyUnits": 0,
+      "automatedReasoningPolicies": 0
+     },
+     "latency_s": 2.774
+    },
+    {
+     "sent_at": 0.012,
+     "status": "ok",
+     "message": "",
+     "usage": {
+      "topicPolicyUnits": 0,
+      "contentPolicyUnits": 1000,
+      "wordPolicyUnits": 0,
+      "sensitiveInformationPolicyUnits": 0,
+      "sensitiveInformationPolicyFreeUnits": 0,
+      "contextualGroundingPolicyUnits": 0,
+      "contentPolicyImageUnits": 0,
+      "automatedReasoningPolicyUnits": 0,
+      "automatedReasoningPolicies": 0
+     },
+     "latency_s": 2.482
+    },
+    {
+     "sent_at": 0.016,
+     "status": "ok",
+     "message": "",
+     "usage": {
+      "topicPolicyUnits": 0,
+      "contentPolicyUnits": 1000,
+      "wordPolicyUnits": 0,
+      "sensitiveInformationPolicyUnits": 0,
+      "sensitiveInformationPolicyFreeUnits": 0,
+      "contextualGroundingPolicyUnits": 0,
+      "contentPolicyImageUnits": 0,
+      "automatedReasoningPolicyUnits": 0,
+      "automatedReasoningPolicies": 0
+     },
+     "latency_s": 2.642
+    },
+    {
+     "sent_at": 2.494,
+     "status": "ok",
+     "message": "",
+     "usage": {
+      "topicPolicyUnits": 0,
+      "contentPolicyUnits": 1000,
+      "wordPolicyUnits": 0,
+      "sensitiveInformationPolicyUnits": 0,
+      "sensitiveInformationPolicyFreeUnits": 0,
+      "contextualGroundingPolicyUnits": 0,
+      "contentPolicyImageUnits": 0,
+      "automatedReasoningPolicyUnits": 0,
+      "automatedReasoningPolicies": 0
+     },
+     "latency_s": 1.982
+    },
+    {
+     "sent_at": 2.599,
+     "status": "ok",
+     "message": "",
+     "usage": {
+      "topicPolicyUnits": 0,
+      "contentPolicyUnits": 1000,
+      "wordPolicyUnits": 0,
+      "sensitiveInformationPolicyUnits": 0,
+      "sensitiveInformationPolicyFreeUnits": 0,
+      "contextualGroundingPolicyUnits": 0,
+      "contentPolicyImageUnits": 0,
+      "automatedReasoningPolicyUnits": 0,
+      "automatedReasoningPolicies": 0
+     },
+     "latency_s": 2.384
+    },
+    {
+     "sent_at": 2.657,
+     "status": "ok",
+     "message": "",
+     "usage": {
+      "topicPolicyUnits": 0,
+      "contentPolicyUnits": 1000,
+      "wordPolicyUnits": 0,
+      "sensitiveInformationPolicyUnits": 0,
+      "sensitiveInformationPolicyFreeUnits": 0,
+      "contextualGroundingPolicyUnits": 0,
+      "contentPolicyImageUnits": 0,
+      "automatedReasoningPolicyUnits": 0,
+      "automatedReasoningPolicies": 0
+     },
+     "latency_s": 2.457
+    },
+    {
+     "sent_at": 2.78,
+     "status": "ok",
+     "message": "",
+     "usage": {
+      "topicPolicyUnits": 0,
+      "contentPolicyUnits": 1000,
+      "wordPolicyUnits": 0,
+      "sensitiveInformationPolicyUnits": 0,
+      "sensitiveInformationPolicyFreeUnits": 0,
+      "contextualGroundingPolicyUnits": 0,
+      "contentPolicyImageUnits": 0,
+      "automatedReasoningPolicyUnits": 0,
+      "automatedReasoningPolicies": 0
+     },
+     "latency_s": 1.941
+    },
+    {
+     "sent_at": 4.476,
+     "status": "ok",
+     "message": "",
+     "usage": {
+      "topicPolicyUnits": 0,
+      "contentPolicyUnits": 1000,
+      "wordPolicyUnits": 0,
+      "sensitiveInformationPolicyUnits": 0,
+      "sensitiveInformationPolicyFreeUnits": 0,
+      "contextualGroundingPolicyUnits": 0,
+      "contentPolicyImageUnits": 0,
+      "automatedReasoningPolicyUnits": 0,
+      "automatedReasoningPolicies": 0
+     },
+     "latency_s": 2.456
+    },
+    {
+     "sent_at": 4.721,
+     "status": "ok",
+     "message": "",
+     "usage": {
+      "topicPolicyUnits": 0,
+      "contentPolicyUnits": 1000,
+      "wordPolicyUnits": 0,
+      "sensitiveInformationPolicyUnits": 0,
+      "sensitiveInformationPolicyFreeUnits": 0,
+      "contextualGroundingPolicyUnits": 0,
+      "contentPolicyImageUnits": 0,
+      "automatedReasoningPolicyUnits": 0,
+      "automatedReasoningPolicies": 0
+     },
+     "latency_s": 2.205
+    },
+    {
+     "sent_at": 4.983,
+     "status": "ok",
+     "message": "",
+     "usage": {
+      "topicPolicyUnits": 0,
+      "contentPolicyUnits": 1000,
+      "wordPolicyUnits": 0,
+      "sensitiveInformationPolicyUnits": 0,
+      "sensitiveInformationPolicyFreeUnits": 0,
+      "contextualGroundingPolicyUnits": 0,
+      "contentPolicyImageUnits": 0,
+      "automatedReasoningPolicyUnits": 0,
+      "automatedReasoningPolicies": 0
+     },
+     "latency_s": 2.537
+    },
+    {
+     "sent_at": 5.115,
+     "status": "ok",
+     "message": "",
+     "usage": {
+      "topicPolicyUnits": 0,
+      "contentPolicyUnits": 1000,
+      "wordPolicyUnits": 0,
+      "sensitiveInformationPolicyUnits": 0,
+      "sensitiveInformationPolicyFreeUnits": 0,
+      "contextualGroundingPolicyUnits": 0,
+      "contentPolicyImageUnits": 0,
+      "automatedReasoningPolicyUnits": 0,
+      "automatedReasoningPolicies": 0
+     },
+     "latency_s": 2.535
+    },
+    {
+     "sent_at": 6.926,
+     "status": "ok",
+     "message": "",
+     "usage": {
+      "topicPolicyUnits": 0,
+      "contentPolicyUnits": 1000,
+      "wordPolicyUnits": 0,
+      "sensitiveInformationPolicyUnits": 0,
+      "sensitiveInformationPolicyFreeUnits": 0,
+      "contextualGroundingPolicyUnits": 0,
+      "contentPolicyImageUnits": 0,
+      "automatedReasoningPolicyUnits": 0,
+      "automatedReasoningPolicies": 0
+     },
+     "latency_s": 2.173
+    },
+    {
+     "sent_at": 6.932,
+     "status": "ok",
+     "message": "",
+     "usage": {
+      "topicPolicyUnits": 0,
+      "contentPolicyUnits": 1000,
+      "wordPolicyUnits": 0,
+      "sensitiveInformationPolicyUnits": 0,
+      "sensitiveInformationPolicyFreeUnits": 0,
+      "contextualGroundingPolicyUnits": 0,
+      "contentPolicyImageUnits": 0,
+      "automatedReasoningPolicyUnits": 0,
+      "automatedReasoningPolicies": 0
+     },
+     "latency_s": 2.252
+    },
+    {
+     "sent_at": 7.52,
+     "status": "ok",
+     "message": "",
+     "usage": {
+      "topicPolicyUnits": 0,
+      "contentPolicyUnits": 1000,
+      "wordPolicyUnits": 0,
+      "sensitiveInformationPolicyUnits": 0,
+      "sensitiveInformationPolicyFreeUnits": 0,
+      "contextualGroundingPolicyUnits": 0,
+      "contentPolicyImageUnits": 0,
+      "automatedReasoningPolicyUnits": 0,
+      "automatedReasoningPolicies": 0
+     },
+     "latency_s": 2.01
+    },
+    {
+     "sent_at": 7.649,
+     "status": "ok",
+     "message": "",
+     "usage": {
+      "topicPolicyUnits": 0,
+      "contentPolicyUnits": 1000,
+      "wordPolicyUnits": 0,
+      "sensitiveInformationPolicyUnits": 0,
+      "sensitiveInformationPolicyFreeUnits": 0,
+      "contextualGroundingPolicyUnits": 0,
+      "contentPolicyImageUnits": 0,
+      "automatedReasoningPolicyUnits": 0,
+      "automatedReasoningPolicies": 0
+     },
+     "latency_s": 2.066
+    },
+    {
+     "sent_at": 9.099,
+     "status": "ok",
+     "message": "",
+     "usage": {
+      "topicPolicyUnits": 0,
+      "contentPolicyUnits": 1000,
+      "wordPolicyUnits": 0,
+      "sensitiveInformationPolicyUnits": 0,
+      "sensitiveInformationPolicyFreeUnits": 0,
+      "contextualGroundingPolicyUnits": 0,
+      "contentPolicyImageUnits": 0,
+      "automatedReasoningPolicyUnits": 0,
+      "automatedReasoningPolicies": 0
+     },
+     "latency_s": 2.342
+    },
+    {
+     "sent_at": 9.184,
+     "status": "ok",
+     "message": "",
+     "usage": {
+      "topicPolicyUnits": 0,
+      "contentPolicyUnits": 1000,
+      "wordPolicyUnits": 0,
+      "sensitiveInformationPolicyUnits": 0,
+      "sensitiveInformationPolicyFreeUnits": 0,
+      "contextualGroundingPolicyUnits": 0,
+      "contentPolicyImageUnits": 0,
+      "automatedReasoningPolicyUnits": 0,
+      "automatedReasoningPolicies": 0
+     },
+     "latency_s": 1.89
+    },
+    {
+     "sent_at": 9.531,
+     "status": "ok",
+     "message": "",
+     "usage": {
+      "topicPolicyUnits": 0,
+      "contentPolicyUnits": 1000,
+      "wordPolicyUnits": 0,
+      "sensitiveInformationPolicyUnits": 0,
+      "sensitiveInformationPolicyFreeUnits": 0,
+      "contextualGroundingPolicyUnits": 0,
+      "contentPolicyImageUnits": 0,
+      "automatedReasoningPolicyUnits": 0,
+      "automatedReasoningPolicies": 0
+     },
+     "latency_s": 2.154
+    },
+    {
+     "sent_at": 9.716,
+     "status": "ok",
+     "message": "",
+     "usage": {
+      "topicPolicyUnits": 0,
+      "contentPolicyUnits": 1000,
+      "wordPolicyUnits": 0,
+      "sensitiveInformationPolicyUnits": 0,
+      "sensitiveInformationPolicyFreeUnits": 0,
+      "contextualGroundingPolicyUnits": 0,
+      "contentPolicyImageUnits": 0,
+      "automatedReasoningPolicyUnits": 0,
+      "automatedReasoningPolicies": 0
+     },
+     "latency_s": 2.087
+    },
+    {
+     "sent_at": 11.074,
+     "status": "ok",
+     "message": "",
+     "usage": {
+      "topicPolicyUnits": 0,
+      "contentPolicyUnits": 1000,
+      "wordPolicyUnits": 0,
+      "sensitiveInformationPolicyUnits": 0,
+      "sensitiveInformationPolicyFreeUnits": 0,
+      "contextualGroundingPolicyUnits": 0,
+      "contentPolicyImageUnits": 0,
+      "automatedReasoningPolicyUnits": 0,
+      "automatedReasoningPolicies": 0
+     },
+     "latency_s": 2.128
+    },
+    {
+     "sent_at": 11.442,
+     "status": "ok",
+     "message": "",
+     "usage": {
+      "topicPolicyUnits": 0,
+      "contentPolicyUnits": 1000,
+      "wordPolicyUnits": 0,
+      "sensitiveInformationPolicyUnits": 0,
+      "sensitiveInformationPolicyFreeUnits": 0,
+      "contextualGroundingPolicyUnits": 0,
+      "contentPolicyImageUnits": 0,
+      "automatedReasoningPolicyUnits": 0,
+      "automatedReasoningPolicies": 0
+     },
+     "latency_s": 2.088
+    },
+    {
+     "sent_at": 11.685,
+     "status": "ok",
+     "message": "",
+     "usage": {
+      "topicPolicyUnits": 0,
+      "contentPolicyUnits": 1000,
+      "wordPolicyUnits": 0,
+      "sensitiveInformationPolicyUnits": 0,
+      "sensitiveInformationPolicyFreeUnits": 0,
+      "contextualGroundingPolicyUnits": 0,
+      "contentPolicyImageUnits": 0,
+      "automatedReasoningPolicyUnits": 0,
+      "automatedReasoningPolicies": 0
+     },
+     "latency_s": 2.472
+    },
+    {
+     "sent_at": 11.803,
+     "status": "ok",
+     "message": "",
+     "usage": {
+      "topicPolicyUnits": 0,
+      "contentPolicyUnits": 1000,
+      "wordPolicyUnits": 0,
+      "sensitiveInformationPolicyUnits": 0,
+      "sensitiveInformationPolicyFreeUnits": 0,
+      "contextualGroundingPolicyUnits": 0,
+      "contentPolicyImageUnits": 0,
+      "automatedReasoningPolicyUnits": 0,
+      "automatedReasoningPolicies": 0
+     },
+     "latency_s": 2.36
+    },
+    {
+     "sent_at": 13.202,
+     "status": "ok",
+     "message": "",
+     "usage": {
+      "topicPolicyUnits": 0,
+      "contentPolicyUnits": 1000,
+      "wordPolicyUnits": 0,
+      "sensitiveInformationPolicyUnits": 0,
+      "sensitiveInformationPolicyFreeUnits": 0,
+      "contextualGroundingPolicyUnits": 0,
+      "contentPolicyImageUnits": 0,
+      "automatedReasoningPolicyUnits": 0,
+      "automatedReasoningPolicies": 0
+     },
+     "latency_s": 2.435
+    },
+    {
+     "sent_at": 13.53,
+     "status": "ok",
+     "message": "",
+     "usage": {
+      "topicPolicyUnits": 0,
+      "contentPolicyUnits": 1000,
+      "wordPolicyUnits": 0,
+      "sensitiveInformationPolicyUnits": 0,
+      "sensitiveInformationPolicyFreeUnits": 0,
+      "contextualGroundingPolicyUnits": 0,
+      "contentPolicyImageUnits": 0,
+      "automatedReasoningPolicyUnits": 0,
+      "automatedReasoningPolicies": 0
+     },
+     "latency_s": 2.535
+    },
+    {
+     "sent_at": 14.157,
+     "status": "ok",
+     "message": "",
+     "usage": {
+      "topicPolicyUnits": 0,
+      "contentPolicyUnits": 1000,
+      "wordPolicyUnits": 0,
+      "sensitiveInformationPolicyUnits": 0,
+      "sensitiveInformationPolicyFreeUnits": 0,
+      "contextualGroundingPolicyUnits": 0,
+      "contentPolicyImageUnits": 0,
+      "automatedReasoningPolicyUnits": 0,
+      "automatedReasoningPolicies": 0
+     },
+     "latency_s": 1.902
+    },
+    {
+     "sent_at": 14.163,
+     "status": "ok",
+     "message": "",
+     "usage": {
+      "topicPolicyUnits": 0,
+      "contentPolicyUnits": 1000,
+      "wordPolicyUnits": 0,
+      "sensitiveInformationPolicyUnits": 0,
+      "sensitiveInformationPolicyFreeUnits": 0,
+      "contextualGroundingPolicyUnits": 0,
+      "contentPolicyImageUnits": 0,
+      "automatedReasoningPolicyUnits": 0,
+      "automatedReasoningPolicies": 0
+     },
+     "latency_s": 2.594
+    }
+   ],
+   "probes": [
+    {
+     "kind": "apply_small",
+     "sent_at": 5.026,
+     "status": "ok",
+     "message": "",
+     "usage": {
+      "topicPolicyUnits": 0,
+      "contentPolicyUnits": 50,
+      "wordPolicyUnits": 0,
+      "sensitiveInformationPolicyUnits": 0,
+      "sensitiveInformationPolicyFreeUnits": 0,
+      "contextualGroundingPolicyUnits": 0,
+      "contentPolicyImageUnits": 0,
+      "automatedReasoningPolicyUnits": 0,
+      "automatedReasoningPolicies": 0
+     },
+     "latency_s": 0.843
+    },
+    {
+     "kind": "checks_90k",
+     "sent_at": 5.869,
+     "status": "ok",
+     "message": "",
+     "usage": {
+      "contentFilter": {
+       "textUnits": 90
+      }
+     },
+     "latency_s": 0.711
+    },
+    {
+     "kind": "converse_50k",
+     "sent_at": 6.58,
+     "status": "ok",
+     "message": "",
+     "usage": {
+      "inputTokens": 12508,
+      "outputTokens": 2,
+      "totalTokens": 12510
+     },
+     "latency_s": 1.92
+    },
+    {
+     "kind": "apply_small",
+     "sent_at": 9.5,
+     "status": "ok",
+     "message": "",
+     "usage": {
+      "topicPolicyUnits": 0,
+      "contentPolicyUnits": 50,
+      "wordPolicyUnits": 0,
+      "sensitiveInformationPolicyUnits": 0,
+      "sensitiveInformationPolicyFreeUnits": 0,
+      "contextualGroundingPolicyUnits": 0,
+      "contentPolicyImageUnits": 0,
+      "automatedReasoningPolicyUnits": 0,
+      "automatedReasoningPolicies": 0
+     },
+     "latency_s": 0.636
+    },
+    {
+     "kind": "checks_90k",
+     "sent_at": 10.136,
+     "status": "ok",
+     "message": "",
+     "usage": {
+      "contentFilter": {
+       "textUnits": 90
+      }
+     },
+     "latency_s": 0.583
+    },
+    {
+     "kind": "converse_50k",
+     "sent_at": 10.718,
+     "status": "ok",
+     "message": "",
+     "usage": {
+      "inputTokens": 12508,
+      "outputTokens": 2,
+      "totalTokens": 12510
+     },
+     "latency_s": 1.71
+    },
+    {
+     "kind": "apply_small",
+     "sent_at": 13.43,
+     "status": "ok",
+     "message": "",
+     "usage": {
+      "topicPolicyUnits": 0,
+      "contentPolicyUnits": 50,
+      "wordPolicyUnits": 0,
+      "sensitiveInformationPolicyUnits": 0,
+      "sensitiveInformationPolicyFreeUnits": 0,
+      "contextualGroundingPolicyUnits": 0,
+      "contentPolicyImageUnits": 0,
+      "automatedReasoningPolicyUnits": 0,
+      "automatedReasoningPolicies": 0
+     },
+     "latency_s": 0.651
+    },
+    {
+     "kind": "checks_90k",
+     "sent_at": 14.08,
+     "status": "ok",
+     "message": "",
+     "usage": {
+      "contentFilter": {
+       "textUnits": 90
+      }
+     },
+     "latency_s": 0.628
+    },
+    {
+     "kind": "converse_50k",
+     "sent_at": 14.708,
+     "status": "ok",
+     "message": "",
+     "usage": {
+      "inputTokens": 12508,
+      "outputTokens": 2,
+      "totalTokens": 12510
+     },
+     "latency_s": 1.74
+    }
+   ],
+   "hammer_sent": 28,
+   "hammer_ok": 28,
+   "hammer_first_throttle_at_s": null,
+   "accepted_content_tu": 28000,
+   "accepted_tu_per_s": 1866.7
+  },
+  "e10": {
+   "at_100000": {
+    "sent_at": 0.0,
+    "status": "ok",
+    "message": "",
+    "usage": {
+     "contentFilter": {
+      "textUnits": 100
+     }
+    },
+    "latency_s": 0.997
+   },
+   "at_100001": {
+    "sent_at": 0.0,
+    "status": "ValidationException",
+    "message": "Total text content size (100001 characters) exceeds the maximum allowed (100000)",
+    "latency_s": 0.119
+   }
+  }
+ }
+}

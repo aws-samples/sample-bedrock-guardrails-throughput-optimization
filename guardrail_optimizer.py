@@ -19,10 +19,12 @@ reported per policy type in the ``usage`` object:
 comparable number. (Verified against the botocore bedrock-runtime service model.)
 
 API limits:
-  Requests per second and text units per second are both per-Region quotas and
-  both are adjustable. Check the current values for your account in the Service
-  Quotas console. A request that is too large is rejected with
-  ValidationException, not throttled.
+  Requests per second, and each policy's text units per second, burst and
+  maximum input size, are per-account, per-Region quotas, all adjustable. Check
+  the values for your account in the Service Quotas console. A request larger
+  than a policy's maximum input size comes back as ThrottlingException with an
+  "Input text size ... exceeds the maximum allowed" message. Retrying it can't
+  succeed: split it instead.
 """
 from __future__ import annotations
 
@@ -30,6 +32,8 @@ import hashlib
 import time
 
 from botocore.exceptions import ClientError
+
+from text_unit_pacer import classify_throttle, text_units_for
 
 # Policy-unit fields in the ApplyGuardrail `usage` object that represent billable
 # text-unit consumption. Summed to produce one comparable "text units" number.
@@ -41,10 +45,12 @@ _USAGE_UNIT_FIELDS = (
     "contextualGroundingPolicyUnits",
 )
 
-# A guardrail text unit is 1,000 characters.
+# A guardrail text unit is up to 1,000 characters (Amazon Bedrock pricing page).
 TEXT_UNIT_CHARS = 1000
-# Client-side guard against oversized requests. Set this to the per-request
-# limit shown for your Region in Service Quotas.
+# Client-side guard against oversized requests. Set this to the smallest
+# "maximum input size in text units" among your guardrail's policies, as shown
+# for your Region in Service Quotas. For denied topics on the Classic tier in
+# us-east-1 that is 200; most other policies there allow 1,000.
 MAX_TEXT_UNITS_PER_REQUEST = 1000
 
 
@@ -63,6 +69,17 @@ def is_throttling_error(err: ClientError) -> bool:
     return code in ("ThrottlingException", "ThrottledException", "TooManyRequestsException")
 
 
+_THROTTLE_ADVICE = {
+    "input_size": "ApplyGuardrail rejected the request as too large for a policy's maximum "
+    "input size - split it; retrying the same request can't succeed",
+    "text_units": "ApplyGuardrail throttled on a policy's text units per second - back off, "
+    "pace large inputs, or request a quota increase for the policy named in the message",
+    "requests": "ApplyGuardrail throttled on requests per second - back off, batch more "
+    "blocks per call, or request a quota increase",
+    "other": "ApplyGuardrail throttled - read the error message to see which quota was hit",
+}
+
+
 # ── 1. Content-block batching ────────────────────────────────────────────────
 
 def apply_guardrail_batched(client, text, guardrail_id, guardrail_version="DRAFT",
@@ -70,16 +87,21 @@ def apply_guardrail_batched(client, text, guardrail_id, guardrail_version="DRAFT
     """Chunk text into content blocks and evaluate them in ONE ApplyGuardrail call.
 
     Reduces RPS: N chunks cost 1 request instead of N. Raises ValueError if the
-    input exceeds the documented per-request cap (the API would reject it).
+    estimated text units exceed MAX_TEXT_UNITS_PER_REQUEST (the API would reject
+    the call). The estimate uses text_units_for(), which for several blocks is
+    total characters // 1,000 + 1 (observed, not documented).
 
     SECURITY NOTE: fixed-width chunking can split an adversarial phrase across a
     block boundary, potentially evading detection a single-block eval would catch.
     For untrusted input, prefer overlapping windows or semantic boundaries.
     """
     chunks = [text[i:i + chunk_chars] for i in range(0, len(text), chunk_chars)]
-    if len(chunks) > MAX_TEXT_UNITS_PER_REQUEST:
+    if not chunks:
+        raise ValueError("text is empty; nothing to evaluate.")
+    units = text_units_for(chunks)
+    if units > MAX_TEXT_UNITS_PER_REQUEST:
         raise ValueError(
-            f"{len(chunks)} chunks exceeds the {MAX_TEXT_UNITS_PER_REQUEST}-text-unit "
+            f"about {units} text units exceeds the {MAX_TEXT_UNITS_PER_REQUEST}-text-unit "
             "per-request cap; split across multiple requests."
         )
     content_blocks = [{"text": {"text": chunk}} for chunk in chunks]
@@ -92,7 +114,8 @@ def apply_guardrail_batched(client, text, guardrail_id, guardrail_version="DRAFT
         )
     except ClientError as e:
         if is_throttling_error(e):
-            raise RuntimeError("ApplyGuardrail throttled - reduce RPS or request a quota increase") from e
+            kind = classify_throttle(e.response.get("Error", {}).get("Message", ""))
+            raise RuntimeError(_THROTTLE_ADVICE[kind]) from e
         raise
 
 
