@@ -1,0 +1,661 @@
+{
+ "region": "us-east-1",
+ "started": "2026-12-29T21:36:41.506202+00:00",
+ "experiments": [
+  "e1",
+  "e2",
+  "e3",
+  "e4",
+  "e6",
+  "e7",
+  "e8"
+ ],
+ "guardrail_tiers": {
+  "combo_classic": {
+   "content": {
+    "tierName": "CLASSIC"
+   },
+   "topic": {
+    "tierName": "CLASSIC"
+   },
+   "crossRegion": null,
+   "status": "READY"
+  },
+  "content_classic": {
+   "content": {
+    "tierName": "CLASSIC"
+   },
+   "topic": null,
+   "crossRegion": null,
+   "status": "READY"
+  },
+  "content_standard": {
+   "content": {
+    "tierName": "STANDARD"
+   },
+   "topic": null,
+   "crossRegion": {
+    "guardrailProfileId": "us.guardrail.v1:0",
+    "guardrailProfileArn": "arn:aws:bedrock:us-east-1:<account-id>:guardrail-profile/us.guardrail.v1:0"
+   },
+   "status": "READY"
+  },
+  "topic_classic": {
+   "content": null,
+   "topic": {
+    "tierName": "CLASSIC"
+   },
+   "crossRegion": null,
+   "status": "READY"
+  }
+ },
+ "results": {
+  "e1": {
+   "control": {
+    "sent_at": 0.0,
+    "status": "ok",
+    "message": "",
+    "usage": {
+     "topicPolicyUnits": 150,
+     "contentPolicyUnits": 0,
+     "wordPolicyUnits": 0,
+     "sensitiveInformationPolicyUnits": 0,
+     "sensitiveInformationPolicyFreeUnits": 0,
+     "contextualGroundingPolicyUnits": 0,
+     "contentPolicyImageUnits": 0,
+     "automatedReasoningPolicyUnits": 0,
+     "automatedReasoningPolicies": 0
+    },
+    "latency_s": 0.69
+   },
+   "test": {
+    "big": {
+     "sent_at": 0.0,
+     "status": "ThrottlingException",
+     "message": "Input text size (250 text units) exceeds the maximum allowed (200 text units) for the denied topic policy (Classic tier).",
+     "latency_s": 2.113
+    },
+    "follow": [
+     {
+      "sent_at": 0.207,
+      "status": "ok",
+      "message": "",
+      "usage": {
+       "topicPolicyUnits": 150,
+       "contentPolicyUnits": 0,
+       "wordPolicyUnits": 0,
+       "sensitiveInformationPolicyUnits": 0,
+       "sensitiveInformationPolicyFreeUnits": 0,
+       "contextualGroundingPolicyUnits": 0,
+       "contentPolicyImageUnits": 0,
+       "automatedReasoningPolicyUnits": 0,
+       "automatedReasoningPolicies": 0
+      },
+      "latency_s": 0.4
+     }
+    ],
+    "follow_first_ok_at_s": 0.207,
+    "follow_throttled_attempts": 0
+   }
+  },
+  "e2": {
+   "big": {
+    "sent_at": 0.0,
+    "status": "ok",
+    "message": "",
+    "usage": {
+     "topicPolicyUnits": 0,
+     "contentPolicyUnits": 1000,
+     "wordPolicyUnits": 0,
+     "sensitiveInformationPolicyUnits": 0,
+     "sensitiveInformationPolicyFreeUnits": 0,
+     "contextualGroundingPolicyUnits": 0,
+     "contentPolicyImageUnits": 0,
+     "automatedReasoningPolicyUnits": 0,
+     "automatedReasoningPolicies": 0
+    },
+    "latency_s": 2.187
+   },
+   "follow": [
+    {
+     "sent_at": 0.206,
+     "status": "ok",
+     "message": "",
+     "usage": {
+      "topicPolicyUnits": 0,
+      "contentPolicyUnits": 300,
+      "wordPolicyUnits": 0,
+      "sensitiveInformationPolicyUnits": 0,
+      "sensitiveInformationPolicyFreeUnits": 0,
+      "contextualGroundingPolicyUnits": 0,
+      "contentPolicyImageUnits": 0,
+      "automatedReasoningPolicyUnits": 0,
+      "automatedReasoningPolicies": 0
+     },
+     "latency_s": 1.016
+    }
+   ],
+   "follow_first_ok_at_s": 0.206,
+   "follow_throttled_attempts": 0
+  },
+  "e3": {
+   "fill_topic": {
+    "sent_at": 0.0,
+    "status": "ok",
+    "message": "",
+    "usage": {
+     "topicPolicyUnits": 200,
+     "contentPolicyUnits": 200,
+     "wordPolicyUnits": 0,
+     "sensitiveInformationPolicyUnits": 0,
+     "sensitiveInformationPolicyFreeUnits": 0,
+     "contextualGroundingPolicyUnits": 0,
+     "contentPolicyImageUnits": 0,
+     "automatedReasoningPolicyUnits": 0,
+     "automatedReasoningPolicies": 0
+    },
+    "latency_s": 0.7
+   },
+   "second": {
+    "sent_at": 0.0,
+    "status": "ok",
+    "message": "",
+    "usage": {
+     "topicPolicyUnits": 190,
+     "contentPolicyUnits": 190,
+     "wordPolicyUnits": 0,
+     "sensitiveInformationPolicyUnits": 0,
+     "sensitiveInformationPolicyFreeUnits": 0,
+     "contextualGroundingPolicyUnits": 0,
+     "contentPolicyImageUnits": 0,
+     "automatedReasoningPolicyUnits": 0,
+     "automatedReasoningPolicies": 0
+    },
+    "latency_s": 0.699
+   }
+  },
+  "e4": {
+   "big": {
+    "sent_at": 0.0,
+    "status": "ok",
+    "message": "",
+    "usage": {
+     "topicPolicyUnits": 0,
+     "contentPolicyUnits": 1000,
+     "wordPolicyUnits": 0,
+     "sensitiveInformationPolicyUnits": 0,
+     "sensitiveInformationPolicyFreeUnits": 0,
+     "contextualGroundingPolicyUnits": 0,
+     "contentPolicyImageUnits": 0,
+     "automatedReasoningPolicyUnits": 0,
+     "automatedReasoningPolicies": 0
+    },
+    "latency_s": 1.549
+   },
+   "follow": [
+    {
+     "sent_at": 0.212,
+     "status": "ok",
+     "message": "",
+     "usage": {
+      "topicPolicyUnits": 0,
+      "contentPolicyUnits": 300,
+      "wordPolicyUnits": 0,
+      "sensitiveInformationPolicyUnits": 0,
+      "sensitiveInformationPolicyFreeUnits": 0,
+      "contextualGroundingPolicyUnits": 0,
+      "contentPolicyImageUnits": 0,
+      "automatedReasoningPolicyUnits": 0,
+      "automatedReasoningPolicies": 0
+     },
+     "latency_s": 1.254
+    }
+   ],
+   "follow_first_ok_at_s": 0.212,
+   "follow_throttled_attempts": 0
+  },
+  "e6": {
+   "oversize_1_5M": {
+    "sent_at": 0.0,
+    "status": "ValidationException",
+    "message": "Text at message[0].content[0] has length 1500000, exceeding the maximum allowed (1000000)",
+    "latency_s": 0.123
+   },
+   "pair_500k": {
+    "big": {
+     "sent_at": 0.0,
+     "status": "ValidationException",
+     "message": "Total text content size (500000 characters) exceeds the maximum allowed (100000)",
+     "latency_s": 0.094
+    },
+    "follow": [
+     {
+      "sent_at": 0.208,
+      "status": "ValidationException",
+      "message": "Total text content size (500000 characters) exceeds the maximum allowed (100000)",
+      "latency_s": 0.077
+     },
+     {
+      "sent_at": 0.541,
+      "status": "ValidationException",
+      "message": "Total text content size (500000 characters) exceeds the maximum allowed (100000)",
+      "latency_s": 0.092
+     },
+     {
+      "sent_at": 0.888,
+      "status": "ValidationException",
+      "message": "Total text content size (500000 characters) exceeds the maximum allowed (100000)",
+      "latency_s": 0.094
+     },
+     {
+      "sent_at": 1.236,
+      "status": "ValidationException",
+      "message": "Total text content size (500000 characters) exceeds the maximum allowed (100000)",
+      "latency_s": 0.089
+     },
+     {
+      "sent_at": 1.581,
+      "status": "ValidationException",
+      "message": "Total text content size (500000 characters) exceeds the maximum allowed (100000)",
+      "latency_s": 0.089
+     },
+     {
+      "sent_at": 1.925,
+      "status": "ValidationException",
+      "message": "Total text content size (500000 characters) exceeds the maximum allowed (100000)",
+      "latency_s": 0.087
+     },
+     {
+      "sent_at": 2.262,
+      "status": "ValidationException",
+      "message": "Total text content size (500000 characters) exceeds the maximum allowed (100000)",
+      "latency_s": 0.085
+     },
+     {
+      "sent_at": 2.601,
+      "status": "ValidationException",
+      "message": "Total text content size (500000 characters) exceeds the maximum allowed (100000)",
+      "latency_s": 0.083
+     },
+     {
+      "sent_at": 2.935,
+      "status": "ValidationException",
+      "message": "Total text content size (500000 characters) exceeds the maximum allowed (100000)",
+      "latency_s": 0.084
+     },
+     {
+      "sent_at": 3.274,
+      "status": "ValidationException",
+      "message": "Total text content size (500000 characters) exceeds the maximum allowed (100000)",
+      "latency_s": 0.082
+     },
+     {
+      "sent_at": 3.608,
+      "status": "ValidationException",
+      "message": "Total text content size (500000 characters) exceeds the maximum allowed (100000)",
+      "latency_s": 0.088
+     },
+     {
+      "sent_at": 3.949,
+      "status": "ValidationException",
+      "message": "Total text content size (500000 characters) exceeds the maximum allowed (100000)",
+      "latency_s": 0.084
+     },
+     {
+      "sent_at": 4.288,
+      "status": "ValidationException",
+      "message": "Total text content size (500000 characters) exceeds the maximum allowed (100000)",
+      "latency_s": 0.086
+     },
+     {
+      "sent_at": 4.624,
+      "status": "ValidationException",
+      "message": "Total text content size (500000 characters) exceeds the maximum allowed (100000)",
+      "latency_s": 0.094
+     },
+     {
+      "sent_at": 4.968,
+      "status": "ValidationException",
+      "message": "Total text content size (500000 characters) exceeds the maximum allowed (100000)",
+      "latency_s": 0.088
+     },
+     {
+      "sent_at": 5.31,
+      "status": "ValidationException",
+      "message": "Total text content size (500000 characters) exceeds the maximum allowed (100000)",
+      "latency_s": 0.087
+     },
+     {
+      "sent_at": 5.651,
+      "status": "ValidationException",
+      "message": "Total text content size (500000 characters) exceeds the maximum allowed (100000)",
+      "latency_s": 0.092
+     },
+     {
+      "sent_at": 5.998,
+      "status": "ValidationException",
+      "message": "Total text content size (500000 characters) exceeds the maximum allowed (100000)",
+      "latency_s": 0.088
+     },
+     {
+      "sent_at": 6.336,
+      "status": "ValidationException",
+      "message": "Total text content size (500000 characters) exceeds the maximum allowed (100000)",
+      "latency_s": 0.084
+     },
+     {
+      "sent_at": 6.671,
+      "status": "ValidationException",
+      "message": "Total text content size (500000 characters) exceeds the maximum allowed (100000)",
+      "latency_s": 0.086
+     },
+     {
+      "sent_at": 7.008,
+      "status": "ValidationException",
+      "message": "Total text content size (500000 characters) exceeds the maximum allowed (100000)",
+      "latency_s": 0.084
+     },
+     {
+      "sent_at": 7.345,
+      "status": "ValidationException",
+      "message": "Total text content size (500000 characters) exceeds the maximum allowed (100000)",
+      "latency_s": 0.097
+     },
+     {
+      "sent_at": 7.693,
+      "status": "ValidationException",
+      "message": "Total text content size (500000 characters) exceeds the maximum allowed (100000)",
+      "latency_s": 0.092
+     },
+     {
+      "sent_at": 8.037,
+      "status": "ValidationException",
+      "message": "Total text content size (500000 characters) exceeds the maximum allowed (100000)",
+      "latency_s": 0.093
+     },
+     {
+      "sent_at": 8.383,
+      "status": "ValidationException",
+      "message": "Total text content size (500000 characters) exceeds the maximum allowed (100000)",
+      "latency_s": 0.098
+     },
+     {
+      "sent_at": 8.733,
+      "status": "ValidationException",
+      "message": "Total text content size (500000 characters) exceeds the maximum allowed (100000)",
+      "latency_s": 0.093
+     },
+     {
+      "sent_at": 9.078,
+      "status": "ValidationException",
+      "message": "Total text content size (500000 characters) exceeds the maximum allowed (100000)",
+      "latency_s": 0.089
+     },
+     {
+      "sent_at": 9.419,
+      "status": "ValidationException",
+      "message": "Total text content size (500000 characters) exceeds the maximum allowed (100000)",
+      "latency_s": 0.091
+     },
+     {
+      "sent_at": 9.763,
+      "status": "ValidationException",
+      "message": "Total text content size (500000 characters) exceeds the maximum allowed (100000)",
+      "latency_s": 0.091
+     },
+     {
+      "sent_at": 10.107,
+      "status": "ValidationException",
+      "message": "Total text content size (500000 characters) exceeds the maximum allowed (100000)",
+      "latency_s": 0.086
+     }
+    ],
+    "follow_first_ok_at_s": null,
+    "follow_throttled_attempts": 30
+   }
+  },
+  "e7": {
+   "big": {
+    "sent_at": 0.0,
+    "status": "ok",
+    "message": "",
+    "usage": {
+     "topicPolicyUnits": 0,
+     "contentPolicyUnits": 1000,
+     "wordPolicyUnits": 0,
+     "sensitiveInformationPolicyUnits": 0,
+     "sensitiveInformationPolicyFreeUnits": 0,
+     "contextualGroundingPolicyUnits": 0,
+     "contentPolicyImageUnits": 0,
+     "automatedReasoningPolicyUnits": 0,
+     "automatedReasoningPolicies": 0
+    },
+    "latency_s": 1.909
+   },
+   "follow": [
+    {
+     "sent_at": 0.208,
+     "status": "ok",
+     "message": "",
+     "usage": {
+      "inputTokens": 25007,
+      "outputTokens": 2,
+      "totalTokens": 25009
+     },
+     "latency_s": 3.617
+    }
+   ],
+   "follow_first_ok_at_s": 0.208,
+   "follow_throttled_attempts": 0
+  },
+  "e8": {
+   "big": {
+    "sent_at": 0.0,
+    "status": "ok",
+    "message": "",
+    "usage": {
+     "topicPolicyUnits": 0,
+     "contentPolicyUnits": 1000,
+     "wordPolicyUnits": 0,
+     "sensitiveInformationPolicyUnits": 0,
+     "sensitiveInformationPolicyFreeUnits": 0,
+     "contextualGroundingPolicyUnits": 0,
+     "contentPolicyImageUnits": 0,
+     "automatedReasoningPolicyUnits": 0,
+     "automatedReasoningPolicies": 0
+    },
+    "latency_s": 2.042
+   },
+   "follow": [
+    {
+     "sent_at": 0.21,
+     "status": "ValidationException",
+     "message": "Total text content size (300000 characters) exceeds the maximum allowed (100000)",
+     "latency_s": 0.086
+    },
+    {
+     "sent_at": 0.55,
+     "status": "ValidationException",
+     "message": "Total text content size (300000 characters) exceeds the maximum allowed (100000)",
+     "latency_s": 0.082
+    },
+    {
+     "sent_at": 0.884,
+     "status": "ValidationException",
+     "message": "Total text content size (300000 characters) exceeds the maximum allowed (100000)",
+     "latency_s": 0.085
+    },
+    {
+     "sent_at": 1.219,
+     "status": "ValidationException",
+     "message": "Total text content size (300000 characters) exceeds the maximum allowed (100000)",
+     "latency_s": 0.086
+    },
+    {
+     "sent_at": 1.558,
+     "status": "ValidationException",
+     "message": "Total text content size (300000 characters) exceeds the maximum allowed (100000)",
+     "latency_s": 0.083
+    },
+    {
+     "sent_at": 1.891,
+     "status": "ValidationException",
+     "message": "Total text content size (300000 characters) exceeds the maximum allowed (100000)",
+     "latency_s": 0.085
+    },
+    {
+     "sent_at": 2.232,
+     "status": "ValidationException",
+     "message": "Total text content size (300000 characters) exceeds the maximum allowed (100000)",
+     "latency_s": 0.069
+    },
+    {
+     "sent_at": 2.553,
+     "status": "ValidationException",
+     "message": "Total text content size (300000 characters) exceeds the maximum allowed (100000)",
+     "latency_s": 0.085
+    },
+    {
+     "sent_at": 2.891,
+     "status": "ValidationException",
+     "message": "Total text content size (300000 characters) exceeds the maximum allowed (100000)",
+     "latency_s": 0.069
+    },
+    {
+     "sent_at": 3.215,
+     "status": "ValidationException",
+     "message": "Total text content size (300000 characters) exceeds the maximum allowed (100000)",
+     "latency_s": 0.085
+    },
+    {
+     "sent_at": 3.553,
+     "status": "ValidationException",
+     "message": "Total text content size (300000 characters) exceeds the maximum allowed (100000)",
+     "latency_s": 0.079
+    },
+    {
+     "sent_at": 3.886,
+     "status": "ValidationException",
+     "message": "Total text content size (300000 characters) exceeds the maximum allowed (100000)",
+     "latency_s": 0.077
+    },
+    {
+     "sent_at": 4.216,
+     "status": "ValidationException",
+     "message": "Total text content size (300000 characters) exceeds the maximum allowed (100000)",
+     "latency_s": 0.072
+    },
+    {
+     "sent_at": 4.541,
+     "status": "ValidationException",
+     "message": "Total text content size (300000 characters) exceeds the maximum allowed (100000)",
+     "latency_s": 0.081
+    },
+    {
+     "sent_at": 4.876,
+     "status": "ValidationException",
+     "message": "Total text content size (300000 characters) exceeds the maximum allowed (100000)",
+     "latency_s": 0.073
+    },
+    {
+     "sent_at": 5.203,
+     "status": "ValidationException",
+     "message": "Total text content size (300000 characters) exceeds the maximum allowed (100000)",
+     "latency_s": 0.07
+    },
+    {
+     "sent_at": 5.525,
+     "status": "ValidationException",
+     "message": "Total text content size (300000 characters) exceeds the maximum allowed (100000)",
+     "latency_s": 0.087
+    },
+    {
+     "sent_at": 5.866,
+     "status": "ValidationException",
+     "message": "Total text content size (300000 characters) exceeds the maximum allowed (100000)",
+     "latency_s": 0.094
+    },
+    {
+     "sent_at": 6.213,
+     "status": "ValidationException",
+     "message": "Total text content size (300000 characters) exceeds the maximum allowed (100000)",
+     "latency_s": 0.072
+    },
+    {
+     "sent_at": 6.54,
+     "status": "ValidationException",
+     "message": "Total text content size (300000 characters) exceeds the maximum allowed (100000)",
+     "latency_s": 0.068
+    },
+    {
+     "sent_at": 6.863,
+     "status": "ValidationException",
+     "message": "Total text content size (300000 characters) exceeds the maximum allowed (100000)",
+     "latency_s": 0.084
+    },
+    {
+     "sent_at": 7.201,
+     "status": "ValidationException",
+     "message": "Total text content size (300000 characters) exceeds the maximum allowed (100000)",
+     "latency_s": 0.064
+    },
+    {
+     "sent_at": 7.517,
+     "status": "ValidationException",
+     "message": "Total text content size (300000 characters) exceeds the maximum allowed (100000)",
+     "latency_s": 0.074
+    },
+    {
+     "sent_at": 7.841,
+     "status": "ValidationException",
+     "message": "Total text content size (300000 characters) exceeds the maximum allowed (100000)",
+     "latency_s": 0.088
+    },
+    {
+     "sent_at": 8.184,
+     "status": "ValidationException",
+     "message": "Total text content size (300000 characters) exceeds the maximum allowed (100000)",
+     "latency_s": 0.085
+    },
+    {
+     "sent_at": 8.524,
+     "status": "ValidationException",
+     "message": "Total text content size (300000 characters) exceeds the maximum allowed (100000)",
+     "latency_s": 0.066
+    },
+    {
+     "sent_at": 8.841,
+     "status": "ValidationException",
+     "message": "Total text content size (300000 characters) exceeds the maximum allowed (100000)",
+     "latency_s": 0.083
+    },
+    {
+     "sent_at": 9.179,
+     "status": "ValidationException",
+     "message": "Total text content size (300000 characters) exceeds the maximum allowed (100000)",
+     "latency_s": 0.084
+    },
+    {
+     "sent_at": 9.516,
+     "status": "ValidationException",
+     "message": "Total text content size (300000 characters) exceeds the maximum allowed (100000)",
+     "latency_s": 0.087
+    },
+    {
+     "sent_at": 9.858,
+     "status": "ValidationException",
+     "message": "Total text content size (300000 characters) exceeds the maximum allowed (100000)",
+     "latency_s": 0.068
+    },
+    {
+     "sent_at": 10.181,
+     "status": "ValidationException",
+     "message": "Total text content size (300000 characters) exceeds the maximum allowed (100000)",
+     "latency_s": 0.072
+    }
+   ],
+   "follow_first_ok_at_s": null,
+   "follow_throttled_attempts": 31
+  }
+ }
+}
